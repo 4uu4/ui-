@@ -35,84 +35,47 @@
   .non-intervention{border:1px solid #e2e8f0;border-radius:8px;background:#f1f5f9;color:#64748b;padding:12px;margin:10px 0}
   .section-note{font-size:12px;color:#64748b;margin:-8px 0 10px}
   @media(max-width:800px){.layout{grid-template-columns:1fr}}
+  .person-select[aria-pressed="true"]{color:#0f766e;text-decoration:underline;text-underline-offset:4px}
+  .send-button:disabled{opacity:.6;cursor:wait}
+  .export-links{display:flex;flex-wrap:wrap;gap:8px 16px}
+  .export-links a{color:#0f766e}
+  .export-links div{display:flex;gap:8px}
+  #selectedExport[hidden]{display:none}
+  .reset-button{color:#9f1239;background:#fff;border:1px solid #fda4af;border-radius:6px;padding:4px 9px;cursor:pointer}
+  .reset-button:disabled{opacity:.65;cursor:wait}
+  #resetStatus:empty{display:none}
+  .status-message{color:#9f1239}
+  .status-message:empty{display:none}
 </style>
 <h1>界面评价实验室 · 主试控制台</h1>
-<button onclick="location.href='/api/logs.csv'">一键导出完整实验日志 CSV</button>
+<div class="export-links">
+  <div>
+    <a href="/api/logs.csv">导出整场完整数据 CSV</a>
+    <a href="/api/logs.json">导出整场完整数据 JSON</a>
+  </div>
+  <div id="selectedExport" hidden>
+    <a id="selected-csv">导出当前场次 CSV</a>
+    <a id="selected-json">导出当前场次 JSON</a>
+  </div>
+  <button id="resetExperiments" class="reset-button" type="button">重置全部实验</button>
+</div>
+<p id="resetStatus" role="status"></p>
+<p id="connectionStatus" class="status-message" role="status"></p>
 <div class="layout">
-  <section class="box"><h2>在线被试</h2><div id="people"></div></section>
+  <section class="box">
+    <h2>实验被试</h2>
+    <div id="people">正在连接主试台…</div>
+  </section>
   <section class="box">
     <h2>WoZ 话术发送区</h2>
     <div id="target" class="target muted">等待选择被试</div>
+    <p id="sendError" class="status-message" role="alert"></p>
     <div id="scripts"></div>
-    <h3>通用兜底话术（仅特殊情况使用）</h3>
-    <div class="section-note">请选择适用时机，再点击按钮发送。</div>
-    <div id="fallback"></div>
+    <section id="fallbackSection" hidden>
+      <h3>通用兜底话术（仅特殊情况使用）</h3>
+      <div id="fallback"></div>
+    </section>
   </section>
 </div>
-<script>
-const ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/ws`);
-const peopleEl=document.getElementById('people'),targetEl=document.getElementById('target'),scriptsEl=document.getElementById('scripts'),fallbackEl=document.getElementById('fallback');
-let users={},selected=null,conf={};
-const sentCounts={};
-const fieldLabels={
-  observationArea:'观察区域',visibleFeatures:'可见特征',interfaceEvidence:'界面证据',
-  interfaceCues:'界面线索',problemDefinition:'问题定义',possibleCauses:'可能原因',evaluationEvidence:'评价依据',
-  possibleUserBehavior:'可能的用户行为',immediateConsequences:'直接后果',potentialConsequences:'潜在后果',severityAssessment:'严重程度评估',
-  mainUsabilityProblems:'核心可用性问题',overallEvaluation:'综合评价',improvementSuggestions:'改进建议'
-};
-const stageLabels={L1:'01 感知',L2:'02 理解',L3:'03 预测',L4:'04 整合'};
-ws.onmessage=e=>{
-  const m=JSON.parse(e.data);
-  if(m.event==='welcome'){conf=m.scripts||{};renderScripts()}
-  if(m.event==='subject_update'){users[m.subject.pid]=m.subject;renderPeople();if(selected===m.subject.pid)renderScripts()}
-};
-function renderPeople(){
-  peopleEl.replaceChildren();const entries=Object.values(users);
-  if(!entries.length){peopleEl.textContent='暂无在线被试';return}
-  for(const u of entries){
-    const row=document.createElement('div');row.className='person';
-    const head=document.createElement('div');head.className='person-head';
-    const pick=document.createElement('button');pick.className='person-select';pick.textContent=`${u.pid} · ${u.group} · 材料 ${u.material_id} · ${stageLabels[u.stage]||u.stage}`;pick.onclick=()=>selectPid(u.pid);head.append(pick);
-    if(u.hint_requested){const badge=document.createElement('span');badge.className='hint-badge';badge.textContent='被试正在请求提示！';head.append(badge)}
-    row.append(head);
-    if(u.last_submit_at){const time=document.createElement('div');time.className='submit-time';time.textContent=`最新提交时间：${formatTime(u.last_submit_at)}`;row.append(time)}
-    const fields=Object.entries(u.fields||{});const grid=document.createElement('div');grid.className='draft-grid';
-    if(!fields.length){const empty=document.createElement('div');empty.className='muted';empty.textContent='被试尚未输入草稿';grid.append(empty)}
-    for(const [key,value] of fields){const card=document.createElement('div');card.className='draft-card';const label=document.createElement('div');label.className='draft-label';label.textContent=fieldLabels[key]||key;const content=document.createElement('div');content.className='draft-value';content.innerHTML=highlightDraft(String(value??''),u.material_id);card.append(label,content);grid.append(card)}
-    row.append(grid);peopleEl.append(row);
-  }
-}
-function formatTime(value){const d=new Date(value);return Number.isNaN(d.getTime())?value:new Intl.DateTimeFormat('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(d)}
-function scriptKeywords(script){return Array.isArray(script?.keywords)?script.keywords.filter(term=>typeof term==='string'&&term.trim()):[]}
-function highlightDraft(text,materialId){const terms=[...new Set((conf.scripts||[]).filter(s=>String(s.material_id)===String(materialId)).flatMap(scriptKeywords))].sort((a,b)=>b.length-a.length);if(!terms.length)return escapeHtml(text);const pattern=terms.map(term=>term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');return escapeHtml(text).replace(new RegExp(pattern,'gi'),match=>`<mark>${match}</mark>`)}
-function escapeHtml(text){return String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function selectPid(pid){selected=pid;renderScripts()}
-function renderScripts(){
-  const u=users[selected];scriptsEl.replaceChildren();fallbackEl.replaceChildren();
-  if(!u){targetEl.textContent='等待选择被试';return}
-  const stage=stageLabels[u.stage]||u.stage;targetEl.textContent=`当前推送对象：${u.pid} / ${u.group} / 材料 ${u.material_id} / ${stage}`;
-  const items=(conf.scripts||[]).filter(s=>String(s.material_id)===String(u.material_id)&&s.stage===u.stage);
-  if(items.length)items.forEach(s=>scriptsEl.append(makeScriptCard(s,u,false)));
-  else{const note=document.createElement('div');note.className='non-intervention';note.textContent='本阶段暂无可用辅助话术。';scriptsEl.append(note)}
-  (conf.fallback_scripts||[]).forEach(s=>fallbackEl.append(makeScriptCard(s,u,true)));
-}
-function makeScriptCard(s,u,isFallback){
-  const card=document.createElement('article');card.className='script-card';
-  const text=Object.values(u.fields||{}).join('\n').toLocaleLowerCase();
-  if(!isFallback){
-    const terms=scriptKeywords(s);
-    const hits=terms.filter(term=>text.includes(term.toLocaleLowerCase()));
-    const lamp=document.createElement('span');lamp.className='lamp';lamp.title=hits.length?'疑似已提及':'疑似未提及';lamp.textContent=hits.length?'🟢':'🔴';card.append(lamp);
-    const match=document.createElement('div');match.className=hits.length?'hit-words':'no-hits';match.textContent=hits.length?`命中词：${hits.join('、')}`:'尚未命中关键词';
-    card.append(match);
-  }
-  const trigger=document.createElement('div');trigger.className='trigger';trigger.textContent=`触发条件：${s.trigger_condition||'通用提示'}`;
-  const responseLabel=document.createElement('div');responseLabel.className='response-label';responseLabel.textContent='实际发送话术：';
-  const response=document.createElement('div');response.className='response-text';response.textContent=s.response_text||'';
-  const key=`${u.pid}::${s.script_id}`;const count=sentCounts[key]||0;
-  const button=document.createElement('button');button.type='button';button.className=`send-button${isFallback?' fallback-button':''}${count?' sent':''}`;button.textContent=count?`已发送（${count}次）`:'点击发送给被试';
-  button.onclick=()=>{ws.send(JSON.stringify({event:'woz_hint_sent',pid:u.pid,response_text:s.response_text||''}));sentCounts[key]=(sentCounts[key]||0)+1;const n=sentCounts[key];button.textContent=`已发送（${n}次）`;button.classList.add('sent')};
-  card.append(trigger,responseLabel,response,button);return card;
-}
-</script>
+<script type="module" src="/static/wizard.js"></script>
 </html>
