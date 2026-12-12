@@ -1,0 +1,2155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>界面评价实验室｜AI 辅助界面评估</title>
+  <style>
+/* ============================================================================
+ * UI Critique Lab — 学术研究平台样式表 (styles.css)
+ * 视觉风格：浅灰白背景 + 白色圆角卡片 + 低饱和度淡紫色主调 + 淡绿/淡蓝辅助色
+ * ============================================================================ */
+
+:root {
+  --bg-page: #f6f6f9;
+  --bg-card: #ffffff;
+  --bg-subtle: #f9f9fc;
+  --bg-muted: #f2f2f6;
+
+  --border-light: #e5e7eb;
+  --border-medium: #d5d8e0;
+
+  /* 主色调：低饱和度淡紫色 */
+  --lavender-600: #6d6196;
+  --lavender-500: #7f73a8;
+  --lavender-100: #f2eff9;
+  --lavender-200: #dfd8ee;
+
+  /* 辅助色：淡绿色 */
+  --sage-600: #3f765d;
+  --sage-100: #edf6f1;
+  --sage-200: #cce2d6;
+
+  /* 辅助色：淡蓝色 */
+  --sky-600: #426d96;
+  --sky-100: #eef4fa;
+  --sky-200: #cfe0f0;
+
+  /* 中性文本与主按钮 */
+  --text-primary: #1f232b;
+  --text-secondary: #5a6070;
+  --text-muted: #8a90a0;
+  --btn-dark: #181a20;
+  --btn-dark-hover: #2c303a;
+
+  --radius-card: 16px;
+  --radius-md: 10px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 3px rgba(24, 26, 32, 0.04);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+button,
+textarea,
+input {
+  font-family: inherit;
+}
+
+/* --------------------------------------------------------------------------
+ * 顶部导航与研究人员预览控制区
+ * -------------------------------------------------------------------------- */
+.top-header {
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-light);
+  padding: 14px 24px 12px;
+}
+
+.header-inner {
+  max-width: 1480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.header-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.brand-block {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.brand-subtitle {
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-utility {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-utility:hover {
+  background: var(--bg-subtle);
+  border-color: var(--border-medium);
+  color: var(--text-primary);
+}
+
+.btn-utility.btn-danger-subtle:hover {
+  background: #fdf2f2;
+  border-color: #ecc8c8;
+  color: #a63a3a;
+}
+
+/* 研究人员预览控制栏 */
+.control-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--bg-muted);
+}
+
+.control-group-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.control-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.pill-switcher {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.pill-btn:hover {
+  background: var(--bg-muted);
+  color: var(--text-primary);
+}
+
+.pill-btn.active {
+  background: var(--lavender-100);
+  border-color: var(--lavender-200);
+  color: var(--lavender-600);
+  font-weight: 600;
+}
+
+.group-pill {
+  border-color: var(--border-light);
+  background: var(--bg-subtle);
+  font-size: 12.5px;
+  padding: 5px 12px;
+}
+
+.group-pill.active {
+  background: var(--lavender-100);
+  border-color: var(--lavender-200);
+  color: var(--lavender-600);
+}
+
+/* --------------------------------------------------------------------------
+ * 主体三栏布局
+ * -------------------------------------------------------------------------- */
+.main-container {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 18px 24px 28px;
+}
+
+.three-column-grid {
+  display: grid;
+  grid-template-columns: minmax(290px, 1.02fr) minmax(380px, 1.38fr) minmax(290px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.panel-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.panel-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.panel-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.panel-icon {
+  color: var(--lavender-600);
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+ * 左侧：Evaluation Material
+ * -------------------------------------------------------------------------- */
+.material-frame {
+  border: 1.5px dashed var(--border-medium);
+  border-radius: 20px;
+  background: var(--bg-subtle);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 360px;
+  text-align: center;
+  gap: 12px;
+  position: relative;
+}
+
+.material-frame.has-image {
+  border-style: solid;
+  border-color: var(--border-light);
+  padding: 10px;
+  min-height: 240px;
+}
+
+.material-placeholder-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--lavender-100);
+  color: var(--lavender-600);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.material-placeholder-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.material-placeholder-subtitle {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.material-preview-img {
+  max-width: 100%;
+  max-height: 460px;
+  height: auto;
+  border-radius: 12px;
+  object-fit: contain;
+  display: block;
+}
+
+.material-upload-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.btn-upload-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--lavender-200);
+  background: var(--lavender-100);
+  color: var(--lavender-600);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-upload-label:hover {
+  background: #e8e2f5;
+}
+
+.material-meta-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-top: 1px solid var(--bg-muted);
+  padding-top: 14px;
+}
+
+.material-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.material-meta-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.material-meta-value {
+  font-size: 13.5px;
+  color: var(--text-primary);
+  line-height: 1.55;
+  background: var(--bg-subtle);
+  border: 1px solid var(--bg-muted);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+/* --------------------------------------------------------------------------
+ * 中间：Human Evaluation Workspace
+ * -------------------------------------------------------------------------- */
+.stage-badge-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.stage-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+}
+
+.stage-status-chip.saved {
+  background: var(--sage-100);
+  color: var(--sage-600);
+  border: 1px solid var(--sage-200);
+}
+
+.stage-status-chip.submitted {
+  background: var(--sky-100);
+  color: var(--sky-600);
+  border: 1px solid var(--sky-200);
+}
+
+.stage-prompt-box {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  background: var(--bg-subtle);
+  border-left: 3px solid var(--lavender-500);
+  border-radius: 0 8px 8px 0;
+  padding: 10px 12px;
+}
+
+/* 前序阶段查看折叠区 */
+.previous-records-details {
+  border: 1px solid var(--sky-200);
+  background: var(--sky-100);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+}
+
+.previous-records-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sky-600);
+  list-style: none;
+  user-select: none;
+}
+
+.previous-records-summary::-webkit-details-marker {
+  display: none;
+}
+
+.previous-records-body {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-top: 1px solid var(--sky-200);
+  padding-top: 10px;
+}
+
+.prev-stage-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.prev-stage-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--lavender-600);
+  margin-bottom: 6px;
+}
+
+.prev-field-item {
+  margin-bottom: 6px;
+  font-size: 12.5px;
+}
+
+.prev-field-item:last-child {
+  margin-bottom: 0;
+}
+
+.prev-field-label {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.prev-field-text {
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  margin-top: 2px;
+}
+
+/* 表单字段 */
+.fields-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.field-textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 78px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  line-height: 1.55;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.field-textarea::placeholder {
+  color: var(--text-muted);
+}
+
+.field-textarea:focus {
+  outline: none;
+  border-color: var(--lavender-500);
+  box-shadow: 0 0 0 3px rgba(127, 115, 168, 0.14);
+}
+
+/* 底部操作按钮区 */
+.workspace-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bg-muted);
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-medium);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-secondary:hover {
+  background: var(--bg-subtle);
+  border-color: var(--lavender-500);
+}
+
+.btn-primary-dark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: var(--radius-pill);
+  border: none;
+  background: var(--btn-dark);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  flex: 1;
+  min-width: 190px;
+  transition: background-color 0.15s ease;
+}
+
+.btn-primary-dark:hover {
+  background: var(--btn-dark-hover);
+}
+
+/* --------------------------------------------------------------------------
+ * 右侧：AI Assistance
+ * -------------------------------------------------------------------------- */
+.ai-status-box {
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ai-status-box.locked {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+}
+
+.ai-status-box.available {
+  background: var(--lavender-100);
+  border: 1px solid var(--lavender-200);
+}
+
+.ai-status-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.ai-status-box.locked .ai-status-header {
+  color: var(--text-secondary);
+}
+
+.ai-status-box.available .ai-status-header {
+  color: var(--lavender-600);
+}
+
+.ai-status-desc {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.btn-ai-trigger {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border-radius: var(--radius-pill);
+  border: none;
+  background: var(--btn-dark);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-ai-trigger:hover:not(:disabled) {
+  background: var(--btn-dark-hover);
+}
+
+.btn-ai-trigger:disabled {
+  background: var(--lavender-200);
+  color: var(--lavender-600);
+  cursor: default;
+}
+
+.ai-prompt-card {
+  border: 1px solid var(--lavender-200);
+  background: var(--bg-card);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ai-prompt-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--lavender-600);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ai-prompt-summary {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.ai-cues-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.ai-scaffolding-note {
+  margin: 4px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--bg-muted);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ai-group-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  padding-top: 8px;
+  border-top: 1px solid var(--bg-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* --------------------------------------------------------------------------
+ * Toast 与模态框（替代 alert/confirm）
+ * -------------------------------------------------------------------------- */
+.toast-container {
+  position: fixed;
+  bottom: 20px;
+  right: 24px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toast-item {
+  background: var(--btn-dark);
+  color: #ffffff;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(24, 26, 32, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 1100;
+}
+
+.modal-backdrop.hidden {
+  display: none;
+}
+
+.modal-card {
+  background: var(--bg-card);
+  border-radius: 16px;
+  border: 1px solid var(--border-light);
+  max-width: 460px;
+  width: 100%;
+  padding: 22px;
+  box-shadow: 0 14px 36px rgba(24, 26, 32, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.modal-body {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+/* --------------------------------------------------------------------------
+ * 响应式适配
+ * -------------------------------------------------------------------------- */
+@media (max-width: 1120px) {
+  .three-column-grid {
+    grid-template-columns: 1fr 1.25fr;
+  }
+  .ai-panel {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .top-header {
+    padding: 12px 16px;
+  }
+  .main-container {
+    padding: 14px 16px 24px;
+  }
+  .three-column-grid {
+    grid-template-columns: 1fr;
+  }
+  .ai-panel {
+    grid-column: auto;
+  }
+}
+
+  </style>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+  <!-- 顶部：实验平台名称与研究人员预览控制区 -->
+  <header class="top-header">
+    <div class="header-inner">
+      <div class="header-top-row">
+        <div class="brand-block">
+          <h1 id="brandTitle" class="brand-title">界面评价实验室</h1>
+          <span id="brandSubtitle" class="brand-subtitle">AI 辅助界面评估实验</span>
+        </div>
+
+        <div class="header-actions">
+          <button id="exportJsonBtn" type="button" class="btn-utility">
+            <i data-lucide="file-json" width="14" height="14"></i>
+            <span>导出 JSON</span>
+          </button>
+          <button id="exportCsvBtn" type="button" class="btn-utility">
+            <i data-lucide="file-spreadsheet" width="14" height="14"></i>
+            <span>导出 CSV</span>
+          </button>
+          <button id="resetGroupBtn" type="button" class="btn-utility btn-danger-subtle">
+            <i data-lucide="rotate-ccw" width="14" height="14"></i>
+            <span>重置本组数据</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="control-bar">
+        <div class="control-group-wrap">
+          <span class="control-label">
+            <i data-lucide="flask-conical" width="13" height="13"></i>
+            <span>研究人员预览 · 实验组</span>
+          </span>
+          <div id="groupSwitcher" class="pill-switcher" role="group" aria-label="实验组选择器"></div>
+        </div>
+
+        <div class="control-group-wrap">
+          <span class="control-label">
+            <i data-lucide="layers" width="13" height="13"></i>
+            <span>阶段</span>
+          </span>
+          <div id="stageSwitcher" class="pill-switcher" role="tablist" aria-label="认知阶段切换器"></div><span class="control-label">材料</span><div id="materialSwitcher" class="pill-switcher"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主体：三栏并列卡片区域 -->
+  <main class="main-container">
+    <div class="three-column-grid">
+      <!-- 左侧区域：UI Material -->
+      <section class="panel-card" aria-label="评价材料">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <i data-lucide="layout-template" width="18" height="18" class="panel-icon"></i>
+            <h2 id="materialSectionTitle" class="panel-title">评价材料</h2>
+          </div>
+        </div>
+
+        <div id="materialFrame" class="material-frame"></div>
+        <div id="materialMetaList" class="material-meta-list"></div>
+      </section>
+
+      <!-- 中间区域：Human Evaluation Workspace -->
+      <section class="panel-card" aria-label="人工评价工作区">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <i data-lucide="clipboard-edit" width="18" height="18" class="panel-icon"></i>
+            <h2 id="workspaceTitle" class="panel-title">感知｜观察记录</h2>
+          </div>
+          <span id="stageStatusChip" class="stage-status-chip"></span>
+        </div>
+
+        <div id="stagePromptBox" class="stage-prompt-box"></div>
+        <div id="previousRecordsContainer"></div>
+        <div id="fieldsStack" class="fields-stack"></div>
+
+        <div class="workspace-footer">
+          <button id="saveStageBtn" type="button" class="btn-secondary">
+            <i data-lucide="save" width="15" height="15"></i>
+            <span>保存当前阶段</span>
+          </button>
+          <button id="nextStageBtn" type="button" class="btn-primary-dark">
+            <span>进入下一阶段</span>
+            <i data-lucide="arrow-right" width="16" height="16"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- 右侧区域：AI Assistance -->
+      <section class="panel-card ai-panel" aria-label="AI 辅助">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <i data-lucide="sparkles" width="18" height="18" class="panel-icon"></i>
+            <h2 id="aiSectionTitle" class="panel-title">AI 辅助</h2>
+          </div>
+        </div>
+
+        <div id="aiContentArea" style="display: flex; flex-direction: column; gap: 14px;"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Toast 提示容器 -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- 模态框（用于提交提示与重置确认） -->
+  <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3 id="modalTitle" class="modal-title"></h3>
+      <p id="modalBody" class="modal-body"></p>
+      <div class="modal-actions">
+        <button id="modalCancelBtn" type="button" class="btn-secondary"></button>
+        <button id="modalConfirmBtn" type="button" class="btn-primary-dark" style="flex: 0 0 auto; min-width: 100px;"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 先加载集中配置文件，再加载核心逻辑 -->
+  <script>
+/**
+ * ============================================================================
+ * UI Critique Lab — 实验配置文件 (config.js)
+ * ============================================================================
+ * 【使用说明】
+ * 本文件集中管理整个实验平台的所有文字、实验组规则、实验材料、认知阶段字段以及 AI 提示词。
+ * 后期修改实验内容时，只需修改本文件中的对应字段，无需改动 index.html、styles.css 或 app.js。
+ * ============================================================================
+ */
+
+window.EXPERIMENT_CONFIG = {
+  // --------------------------------------------------------------------------
+  // 1. 平台基础信息与顶部文字（可按需修改中英文）
+  // --------------------------------------------------------------------------
+  platform: {
+    title: "界面评价实验室",
+    subtitle: "AI 辅助界面评估实验",
+    researcherPreviewLabel: "研究人员预览控制 · 实验条件预览",
+    groupSelectorLabel: "实验组",
+    stageSelectorLabel: "认知阶段",
+    storageKeyPrefix: "ui_critique_lab_v1_"
+  },
+
+  // --------------------------------------------------------------------------
+  // 2. 实验组配置与 AI 辅助开启规则
+  //    - id: 实验组唯一标识（不可随意更改，用于区分本地存储数据）
+  //    - code: 显示在按钮上的简短代号
+  //    - name: 实验组名称
+  //    - description: 组别说明
+  //    - aiEnabledStages: 允许开启 AI 辅助的阶段 ID 列表
+  //      可选阶段 ID: "perception" | "comprehension" | "projection" | "integration"
+  //    - isControlGroup: 是否为对照组（对照组显示 Independent Evaluation）
+  // --------------------------------------------------------------------------
+  groups: [
+    {
+      id: "G0",
+      code: "G0",
+      name: "对照组",
+      fullLabel: "G0：对照组",
+      description: "无 AI 辅助，被试独立完成四个阶段的界面评价。",
+      aiEnabledStages: [],
+      isControlGroup: true
+    },
+    {
+      id: "G1",
+      code: "G1",
+      name: "感知阶段 AI 辅助组",
+      fullLabel: "G1：感知阶段 AI 辅助组",
+      description: "仅在 01 感知阶段提供 AI 认知支架。",
+      aiEnabledStages: ["perception"],
+      isControlGroup: false
+    },
+    {
+      id: "G2",
+      code: "G2",
+      name: "理解阶段 AI 辅助组",
+      fullLabel: "G2：理解阶段 AI 辅助组",
+      description: "仅在 02 理解阶段提供 AI 认知支架。",
+      aiEnabledStages: ["comprehension"],
+      isControlGroup: false
+    },
+    {
+      id: "G3",
+      code: "G3",
+      name: "预测阶段 AI 辅助组",
+      fullLabel: "G3：预测阶段 AI 辅助组",
+      description: "仅在 03 预测阶段提供 AI 认知支架。",
+      aiEnabledStages: ["projection"],
+      isControlGroup: false
+    }
+  ],
+
+  // --------------------------------------------------------------------------
+  // 3. 左侧：UI 实验材料配置
+  //    【后期替换图片】
+  //    将正式截图放入项目目录（如 ./assets/ui-screen.png），
+  //    然后把下方的 imageUrl 改为 "./assets/ui-screen.png" 即可。
+  //    留空 "" 时将显示预设的占位框 [ UI Screenshot Placeholder ]。
+  // --------------------------------------------------------------------------
+  material: {
+    sectionTitle: "评价材料",
+    imageUrl: "", // 示例："./assets/sample-ui.png"；留空则显示占位框
+    placeholderTitle: "[ 界面截图占位区 ]",
+    placeholderSubtitle: "请选择或上传评价材料。",
+    allowLocalPreviewUpload: true, // 是否允许在原型中临时选择本地图片预览
+    uploadButtonText: "上传预览图片",
+    resetImageButtonText: "恢复占位图",
+    fields: [
+      {
+        key: "materialName",
+        label: "材料名称",
+        value: "待补充：实验 UI 界面名称（例如：移动端图书馆座位预约界面 v1.0）"
+      },
+      {
+        key: "taskDescription",
+        label: "任务描述",
+        value: "待补充：请在此填写被试需要评估的用户核心任务描述（例如：用户希望在移动设备上完成特定时间段的资源查找与确认操作）。"
+      },
+      {
+        key: "systemBackground",
+        label: "系统背景",
+        value: "待补充：请在此填写系统使用背景、目标用户群体及交互上下文信息。"
+      },
+      {
+        key: "evaluationInstructions",
+        label: "评价说明",
+        value: "请结合左侧展示的界面材料与任务背景，依次完成右侧四个认知阶段的界面评价记录。每个阶段填写完成后请点击保存，并进入下一阶段。"
+      }
+    ]
+  },
+
+  // --------------------------------------------------------------------------
+  // 4. 中间：四个认知阶段配置（基于 Endsley SA 理论 + 整合阶段）
+  //    【后期修改】可直接修改各阶段的标题、引导语（prompt）以及填写字段（fields）。
+  // --------------------------------------------------------------------------
+  stages: [
+    {
+      id: "perception",
+      stepNumber: "01",
+      tabLabel: "01 感知",
+      shortLabel: "感知",
+      workspaceTitle: "感知｜观察记录",
+      prompt: "请围绕当前用户的注册任务，从上到下扫描界面，找出可能影响阅读、理解或操作的线索（请尽量全面扫描，用 1、2、3 分条记录）：",
+      fields: [
+        {
+          id: "observationArea",
+          label: "观察区域",
+          placeholder: "你关注了哪些界面区域或控件？请分条列出，如 1. 顶部导航 2. 表单输入框…",
+          rows: 3
+        },
+        {
+          id: "visibleFeatures",
+          label: "可见特征",
+          placeholder: "这些区域在文字、颜色对比、字号、按钮样式或布局上直接呈现了什么特征？",
+          rows: 4
+        },
+        {
+          id: "interfaceEvidence",
+          label: "界面证据",
+          placeholder: "请逐条列出你在截图中直接看到的文字、图标或状态证据（先不分析原因）。",
+          rows: 4
+        }
+      ]
+    },
+    {
+      id: "comprehension",
+      stepNumber: "02",
+      tabLabel: "02 理解",
+      shortLabel: "理解",
+      workspaceTitle: "理解｜问题分析",
+      prompt: "请基于你在‘感知’阶段记录的线索，站在第一次使用该界面的普通用户角度分析原因（用 1、2、3 分条对应）：",
+      fields: [
+        {
+          id: "interfaceCues",
+          label: "界面线索",
+          placeholder: "为什么这些线索会让用户困惑或漏看信息？请与感知阶段的记录逐条对应。",
+          rows: 3
+        },
+        {
+          id: "problemDefinition",
+          label: "问题定义",
+          placeholder: "这些表现违背了哪些设计原则或使用习惯？请用 1、2、3 分条说明。",
+          rows: 4
+        },
+        {
+          id: "possibleCauses",
+          label: "可能原因",
+          placeholder: "这些原因会如何阻碍用户看懂要求、填写资料或完成注册？请分条对应说明。",
+          rows: 3
+        },
+        {
+          id: "evaluationEvidence",
+          label: "评价依据",
+          placeholder: "请引用感知阶段记录的可见线索，说明你的判断依据。",
+          rows: 3
+        }
+      ]
+    },
+    {
+      id: "projection",
+      stepNumber: "03",
+      tabLabel: "03 预测",
+      shortLabel: "预测",
+      workspaceTitle: "预测｜后果推演",
+      prompt: "请代入真实用户，完整模拟从进入页面、填写信息到点击提交的过程（用 1、2、3 分条推演）：",
+      fields: [
+        {
+          id: "possibleUserBehavior",
+          label: "可能的用户行为",
+          placeholder: "用户可能做出什么误操作、停顿或犹豫？请按操作过程分条推演。",
+          rows: 3
+        },
+        {
+          id: "immediateConsequences",
+          label: "直接后果",
+          placeholder: "这些行为可能引发什么后续过程或最终结果？请逐条对应说明。",
+          rows: 3
+        },
+        {
+          id: "potentialConsequences",
+          label: "潜在后果",
+          placeholder: "例如报错返工、误点入口、漏看条款、资料填错或放弃注册；也可写出其他结果。",
+          rows: 3
+        },
+        {
+          id: "severityAssessment",
+          label: "严重程度评估",
+          placeholder: "结合用户完成注册的过程，说明哪些后果最可能发生及其影响。",
+          rows: 3
+        }
+      ]
+    },
+    {
+      id: "integration",
+      stepNumber: "04",
+      tabLabel: "04 整合",
+      shortLabel: "整合",
+      workspaceTitle: "整合｜最终评价",
+      prompt: "请综合前面三步，汇总你最终确认的可用性问题清单与修改建议：",
+      fields: [
+        {
+          id: "mainUsabilityProblems",
+          label: "核心可用性问题",
+          placeholder: "分条列出最终确认的核心问题，标注严重程度（轻微/中等/严重）并说明理由。",
+          rows: 4
+        },
+        {
+          id: "overallEvaluation",
+          label: "综合评价",
+          placeholder: "综合说明当前界面对用户看懂要求、填写资料和完成注册的支持情况。",
+          rows: 4
+        },
+        {
+          id: "improvementSuggestions",
+          label: "改进建议",
+          placeholder: "针对上述问题逐条提出具体、可落地的改进建议。",
+          rows: 4
+        }
+      ]
+    }
+  ],
+
+  // --------------------------------------------------------------------------
+  // 5. 右侧：AI 辅助区域配置（认知支架，不直接替代被试给出最终答案）
+  //    【后期修改】可独立修改每个阶段的提示卡片内容与引导问题。
+  // --------------------------------------------------------------------------
+  aiAssistant: {
+    sectionTitle: "AI 辅助",
+    controlGroupHeading: "独立评价",
+    controlGroupMessage: "请独立完成当前阶段的评价。",
+    unavailableHeading: "本阶段未开放 AI 辅助",
+    unavailableMessage: "当前实验条件下，本阶段不提供 AI 辅助，请依据已有观察与分析继续作答。",
+    availableHeading: "本阶段可使用 AI 辅助",
+    availableHint: "请先完成初步观察与思考，再按需点击下方按钮获取本阶段的认知支架提示。",
+    triggerButtonText: "获取 AI 辅助提示",
+    invokedButtonText: "已显示 AI 引导提示",
+    scaffoldingNote: "注：以下内容为认知引导支架，旨在提示关注视角，请结合界面独立形成你的评价。",
+
+    // 各阶段独立配置的预设 AI 提示内容
+    stagePrompts: {
+      perception: {
+        title: "感知阶段认知支架 · 视觉与信息扫描提示",
+        summary: "建议从“信息层级—状态反馈—操作入口”三个维度系统扫描界面，避免遗漏细微的视觉线索：",
+        cues: [
+          "对比不同状态元素（如可选、已选、不可用、主按钮）的色彩对比度与视觉区分度是否足够清晰。",
+          "检查页面顶部上下文信息、时间/条件标签与底部约束说明文字，确认关键限制条件是否处于显眼位置。",
+          "留意图例、图标或辅助提示文本与主操作区域之间的空间距离与对应关系。"
+        ]
+      },
+      comprehension: {
+        title: "理解阶段认知支架 · 问题归因与心智模型提示",
+        summary: "尝试将前一阶段观察到的界面特征，与“用户当前任务目标”逐一对照，思考是否存在理解鸿沟：",
+        cues: [
+          "用户看到当前视觉区分（如颜色相近、标签简略）时，能否准确理解每个控件代表的真实系统状态？",
+          "当前界面的信息组织顺序是否符合用户完成该任务时的自然决策顺序？",
+          "是否存在“需要用户记住前一步信息”或“必须依赖隐含规则才能正确操作”的认知负担？"
+        ]
+      },
+      projection: {
+        title: "预测阶段认知支架 · 行为路径与风险推演提示",
+        summary: "基于已识别的可用性问题，沿着“首次使用的新手用户”视角推演后续可能发生的交互路径：",
+        cues: [
+          "如果用户误解了某个状态标识或忽略了弱提示文字，接下来最可能点击哪个区域或做出什么错误决策？",
+          "该误操作发生后，系统是否提供了清晰的即时反馈、撤销路径或容错机制？",
+          "从单次任务失败、操作耗时增加与用户挫败感三个角度，评估该问题的实际严重程度。"
+        ]
+      },
+      integration: {
+        title: "整合阶段认知支架 · 综合提示",
+        summary: "汇总前序阶段记录，建立“界面证据 → 问题本质 → 预期后果 → 改进方案”的完整闭环：",
+        cues: [
+          "优先提炼直接阻碍核心任务完成的高风险问题，再补充体验优化类问题。",
+          "每条改进建议尽量对应到具体的界面元素调整（如对比度、文案明确性、反馈机制或信息位置）。"
+        ]
+      }
+    }
+  },
+
+  // --------------------------------------------------------------------------
+  // 6. 页面底部操作按钮与通用 UI 文案
+  // --------------------------------------------------------------------------
+  uiText: {
+    saveStageButton: "保存当前阶段",
+    nextStageButton: "进入下一阶段",
+    submitFinalButton: "提交最终评价",
+    previousRecordsTitle: "前序阶段记录（查看已保存内容）",
+    noPreviousRecordsText: "当前尚无前序阶段已保存的记录。",
+    exportJsonButton: "导出 JSON",
+    exportCsvButton: "导出 CSV",
+    resetGroupButton: "重置本组数据",
+    statusUnsaved: "未保存",
+    statusSavedPrefix: "已保存 · ",
+    statusSubmittedBadge: "已完成提交"
+  }
+};
+
+  </script>
+  <script>
+/**
+ * ============================================================================
+ * UI Critique Lab — 核心交互与实验数据管理逻辑 (app.js)
+ * ============================================================================
+ * 依赖 window.EXPERIMENT_CONFIG (来自 config.js)
+ * 负责：
+ * 1. 实验组（G0–G3）与认知阶段（01–04）切换
+ * 2. 左侧实验材料展示与可选本地预览图替换
+ * 3. 中间评价工作区动态渲染、自动保存、初始/最终回答记录、前序阶段回看
+ * 4. 右侧 AI 认知支架状态控制与调用记录
+ * 5. localStorage 分组独立持久化与 JSON / CSV 导出
+ * ============================================================================
+ */
+
+(function () {
+  "use strict";
+
+  const CFG = window.EXPERIMENT_CONFIG;
+  if (!CFG) {
+    console.error("EXPERIMENT_CONFIG 未加载，请检查 config.js。");
+    return;
+  }
+
+  // --------------------------------------------------------------------------
+  // 安全读写 localStorage（兼容沙盒或隐私模式）
+  // --------------------------------------------------------------------------
+  function safeGetStorage(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function safeSetStorage(key, value) {
+    try {
+      window.localStorage.setItem(key, value);
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function safeRemoveStorage(key) {
+    try {
+      window.localStorage.removeItem(key);
+    } catch (err) {
+      // 忽略沙盒存储限制
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // 工具函数
+  // --------------------------------------------------------------------------
+  function nowISO() {
+    return new Date().toISOString();
+  }
+
+  function formatLocalTime(isoStr) {
+    if (!isoStr) return "";
+    try {
+      const d = new Date(isoStr);
+      return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    } catch (e) {
+      return isoStr;
+    }
+  }
+
+  function getGroupConfig(groupId) {
+    return CFG.groups.find((g) => g.id === groupId) || CFG.groups[0];
+  }
+
+  function getStageConfig(stageId) {
+    return CFG.stages.find((s) => s.id === stageId) || CFG.stages[0];
+  }
+
+  function getStageIndex(stageId) {
+    return CFG.stages.findIndex((s) => s.id === stageId);
+  }
+
+  function isAiEnabledFor(groupId, stageId) {
+    const group = getGroupConfig(groupId);
+    return Array.isArray(group.aiEnabledStages) && group.aiEnabledStages.includes(stageId);
+  }
+
+  function hasNonEmptyFields(obj) {
+    if (!obj) return false;
+    return Object.values(obj).some((val) => typeof val === "string" && val.trim().length > 0);
+  }
+
+  // --------------------------------------------------------------------------
+  // 实验记录初始化与加载（按实验组独立存储）
+  // --------------------------------------------------------------------------
+  function createEmptyGroupRecord(groupId) {
+    const group = getGroupConfig(groupId);
+    const stagesObj = {};
+    CFG.stages.forEach((stage) => {
+      const emptyFields = {};
+      stage.fields.forEach((f) => {
+        emptyFields[f.id] = "";
+      });
+      stagesObj[stage.id] = {
+        initialResponse: null,
+        finalResponse: { ...emptyFields },
+        initialSavedAt: null,
+        lastSavedAt: null,
+        aiAvailable: isAiEnabledFor(groupId, stage.id),
+        aiInvoked: false,
+        aiInvokedAt: null
+      };
+    });
+
+    return {
+      groupId: group.id,
+      groupName: group.fullLabel || group.name,
+      startedAt: nowISO(),
+      lastUpdatedAt: nowISO(),
+      submittedAt: null,
+      currentStageId: CFG.stages[0].id,
+      stageTransitions: [],
+      stages: stagesObj
+    };
+  }
+
+  function loadGroupRecord(groupId) {
+    const key = CFG.platform.storageKeyPrefix + groupId;
+    const raw = safeGetStorage(key);
+    if (!raw) {
+      return createEmptyGroupRecord(groupId);
+    }
+    try {
+      const parsed = JSON.parse(raw);
+      // 补齐配置中可能新增的阶段或字段，保证向后兼容
+      const fresh = createEmptyGroupRecord(groupId);
+      const merged = {
+        ...fresh,
+        ...parsed,
+        stages: { ...fresh.stages }
+      };
+      CFG.stages.forEach((stage) => {
+        const existingStage = (parsed.stages && parsed.stages[stage.id]) || {};
+        merged.stages[stage.id] = {
+          ...fresh.stages[stage.id],
+          ...existingStage,
+          aiAvailable: isAiEnabledFor(groupId, stage.id),
+          finalResponse: {
+            ...fresh.stages[stage.id].finalResponse,
+            ...(existingStage.finalResponse || {})
+          }
+        };
+      });
+      return merged;
+    } catch (e) {
+      return createEmptyGroupRecord(groupId);
+    }
+  }
+
+  function persistGroupRecord(record) {
+    record.lastUpdatedAt = nowISO();
+    const key = CFG.platform.storageKeyPrefix + record.groupId;
+    safeSetStorage(key, JSON.stringify(record));
+  }
+
+  // --------------------------------------------------------------------------
+  // 应用状态
+  // --------------------------------------------------------------------------
+  const savedActiveGroup = safeGetStorage(CFG.platform.storageKeyPrefix + "active_group");
+  const initialGroupId =
+    savedActiveGroup && CFG.groups.some((g) => g.id === savedActiveGroup)
+      ? savedActiveGroup
+      : CFG.groups[0].id;
+
+  const appState = {
+    pid: new URLSearchParams(location.search).get("pid") || "P01", currentMaterialId: new URLSearchParams(location.search).get("mat") || "1", materials: [], socket: null,
+    currentGroupId: new URLSearchParams(location.search).get("group") || initialGroupId,
+    record: loadGroupRecord(new URLSearchParams(location.search).get("group") || initialGroupId),
+    localPreviewImage: "",
+    modalConfirmHandler: null
+  };
+
+  // --------------------------------------------------------------------------
+  // DOM 引用
+  // --------------------------------------------------------------------------
+  const els = {
+    brandTitle: document.getElementById("brandTitle"),
+    brandSubtitle: document.getElementById("brandSubtitle"),
+    groupSwitcher: document.getElementById("groupSwitcher"),
+    materialSwitcher: document.getElementById("materialSwitcher"),
+    materialSwitcher: document.getElementById("materialSwitcher"),
+    stageSwitcher: document.getElementById("stageSwitcher"),
+    exportJsonBtn: document.getElementById("exportJsonBtn"),
+    exportCsvBtn: document.getElementById("exportCsvBtn"),
+    resetGroupBtn: document.getElementById("resetGroupBtn"),
+
+    materialSectionTitle: document.getElementById("materialSectionTitle"),
+    materialFrame: document.getElementById("materialFrame"),
+    materialMetaList: document.getElementById("materialMetaList"),
+
+    workspaceTitle: document.getElementById("workspaceTitle"),
+    stageStatusChip: document.getElementById("stageStatusChip"),
+    stagePromptBox: document.getElementById("stagePromptBox"),
+    previousRecordsContainer: document.getElementById("previousRecordsContainer"),
+    fieldsStack: document.getElementById("fieldsStack"),
+    saveStageBtn: document.getElementById("saveStageBtn"),
+    nextStageBtn: document.getElementById("nextStageBtn"),
+
+    aiSectionTitle: document.getElementById("aiSectionTitle"),
+    aiContentArea: document.getElementById("aiContentArea"),
+
+    toastContainer: document.getElementById("toastContainer"),
+    modalBackdrop: document.getElementById("modalBackdrop"),
+    modalTitle: document.getElementById("modalTitle"),
+    modalBody: document.getElementById("modalBody"),
+    modalCancelBtn: document.getElementById("modalCancelBtn"),
+    modalConfirmBtn: document.getElementById("modalConfirmBtn")
+  };
+
+  // --------------------------------------------------------------------------
+  // Toast 与模态框辅助函数
+  // --------------------------------------------------------------------------
+  function showToast(message) {
+    const item = document.createElement("div");
+    item.className = "toast-item";
+    item.textContent = message;
+    els.toastContainer.appendChild(item);
+    setTimeout(() => {
+      item.remove();
+    }, 2600);
+  }
+
+  function openModal({ title, body, confirmText = "确认", cancelText = "取消", showCancel = true, onConfirm = null }) {
+    els.modalTitle.textContent = title;
+    els.modalBody.textContent = body;
+    els.modalConfirmBtn.textContent = confirmText;
+    els.modalCancelBtn.textContent = cancelText;
+    els.modalCancelBtn.style.display = showCancel ? "inline-flex" : "none";
+    appState.modalConfirmHandler = onConfirm;
+    els.modalBackdrop.classList.remove("hidden");
+  }
+
+  function closeModal() {
+    els.modalBackdrop.classList.add("hidden");
+    appState.modalConfirmHandler = null;
+  }
+
+  // --------------------------------------------------------------------------
+  // 核心交互：保存当前阶段、切换阶段、切换实验组
+  // --------------------------------------------------------------------------
+  function saveCurrentStage({ showNotification = true } = {}) {
+    const stageId = appState.record.currentStageId;
+    const stageRecord = appState.record.stages[stageId];
+    const now = nowISO();
+    flushDraftUpdate();
+    sendEvent("stage_submit", {stage: stageId, fields: {...stageRecord.finalResponse}});
+
+    // 首次保存时记录 initialResponse（用于对比初始回答与最终修改）
+    if (stageRecord.initialResponse === null) {
+      stageRecord.initialResponse = { ...stageRecord.finalResponse };
+      stageRecord.initialSavedAt = now;
+    }
+    stageRecord.lastSavedAt = now;
+    persistGroupRecord(appState.record);
+
+    renderWorkspaceHeaderStatus();
+    if (showNotification) {
+      const stageCfg = getStageConfig(stageId);
+      showToast(`已保存 ${stageCfg.shortLabel} 阶段记录`);
+    }
+  }
+
+  function switchStage(targetStageId, trigger = "tab_click") {
+    const currentStageId = appState.record.currentStageId;
+    if (currentStageId === targetStageId) return;
+    flushDraftUpdate();
+    sendEvent("stage_enter", {stage: targetStageId});
+
+    // 离开当前阶段前，若已有输入但尚未记录 initialResponse，则自动补记初始快照
+    const currentStageRec = appState.record.stages[currentStageId];
+    if (currentStageRec && currentStageRec.initialResponse === null && hasNonEmptyFields(currentStageRec.finalResponse)) {
+      currentStageRec.initialResponse = { ...currentStageRec.finalResponse };
+      currentStageRec.initialSavedAt = nowISO();
+      currentStageRec.lastSavedAt = currentStageRec.initialSavedAt;
+    }
+
+    appState.record.stageTransitions.push({
+      from: currentStageId,
+      to: targetStageId,
+      timestamp: nowISO(),
+      trigger
+    });
+    appState.record.currentStageId = targetStageId;
+    persistGroupRecord(appState.record);
+
+    renderAll();
+  }
+
+  function switchGroup(targetGroupId) {
+    if (appState.currentGroupId === targetGroupId) return;
+    persistGroupRecord(appState.record);
+
+    appState.currentGroupId = targetGroupId;
+    safeSetStorage(CFG.platform.storageKeyPrefix + "active_group", targetGroupId);
+    appState.record = loadGroupRecord(targetGroupId);
+
+    const groupCfg = getGroupConfig(targetGroupId);
+    showToast(`已切换至 ${groupCfg.fullLabel}`);
+    renderAll();
+  }
+
+  function handleNextOrSubmit() {
+    const idx = getStageIndex(appState.record.currentStageId);
+    saveCurrentStage({ showNotification: false });
+
+    if (idx < CFG.stages.length - 1) {
+      const nextStage = CFG.stages[idx + 1];
+      switchStage(nextStage.id, "continue_button");
+      showToast(`已保存并进入 ${nextStage.shortLabel}`);
+    } else {
+      sendEvent("stage_submit", {stage: appState.record.currentStageId, fields: appState.record.stages[appState.record.currentStageId].finalResponse});
+      appState.record.submittedAt = nowISO();
+      persistGroupRecord(appState.record);
+      renderWorkspaceHeaderStatus();
+      openModal({
+        title: "评价已提交",
+        body: `实验组 ${appState.record.groupName} 的四个阶段评价已保存到本地浏览器。您可以点击页面右上角的“导出 JSON”或“导出 CSV”保存本次实验记录。`,
+        confirmText: "知道了",
+        showCancel: false
+      });
+    }
+  }
+
+  function handleInvokeAiAssistance() {
+    const groupId = appState.currentGroupId;
+    const stageId = appState.record.currentStageId;
+    if (!isAiEnabledFor(groupId, stageId)) return;
+    sendEvent("hint_requested", {stage: stageId});
+
+    const stageRec = appState.record.stages[stageId];
+    if (!stageRec.aiInvoked) {
+      stageRec.aiInvoked = true;
+      stageRec.aiInvokedAt = nowISO();
+      persistGroupRecord(appState.record);
+    }
+    renderAiPanel();
+  }
+
+  // --------------------------------------------------------------------------
+  // 渲染函数
+  // --------------------------------------------------------------------------
+  function renderHeader() {
+    els.brandTitle.textContent = CFG.platform.title;
+    els.brandSubtitle.textContent = CFG.platform.subtitle;
+    els.exportJsonBtn.querySelector("span").textContent = CFG.uiText.exportJsonButton;
+    els.exportCsvBtn.querySelector("span").textContent = CFG.uiText.exportCsvButton;
+    els.resetGroupBtn.querySelector("span").textContent = CFG.uiText.resetGroupButton;
+
+    // 渲染实验组切换按钮
+    els.groupSwitcher.innerHTML = "";
+    CFG.groups.forEach((group) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pill-btn group-pill" + (group.id === appState.currentGroupId ? " active" : "");
+      btn.textContent = group.fullLabel;
+      btn.title = group.description;
+      btn.addEventListener("click", () => switchGroup(group.id));
+      els.groupSwitcher.appendChild(btn);
+    });
+
+    // 渲染阶段切换按钮
+    els.stageSwitcher.innerHTML = "";
+    CFG.stages.forEach((stage) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pill-btn" + (stage.id === appState.record.currentStageId ? " active" : "");
+      btn.textContent = stage.tabLabel;
+      btn.addEventListener("click", () => switchStage(stage.id, "tab_click"));
+      els.stageSwitcher.appendChild(btn);
+    });
+  }
+
+  function renderMaterialPanel() {
+    const mat = appState.materials.find(m => m.id === appState.currentMaterialId);
+    els.materialSectionTitle.textContent = mat ? mat.name : CFG.material.sectionTitle;
+    const activeImgSrc = mat ? mat.image : CFG.material.imageUrl;
+    els.materialFrame.innerHTML = "";
+
+    if (activeImgSrc) {
+      els.materialFrame.classList.add("has-image");
+      const img = document.createElement("img");
+      img.src = activeImgSrc;
+      img.alt = "界面评价材料";
+      img.className = "material-preview-img";
+      els.materialFrame.appendChild(img);
+    } else {
+      els.materialFrame.classList.remove("has-image");
+      els.materialFrame.innerHTML = `
+        <div class="material-placeholder-icon">
+          <i data-lucide="smartphone" width="22" height="22"></i>
+        </div>
+        <div class="material-placeholder-title">${CFG.material.placeholderTitle}</div>
+        <div class="material-placeholder-subtitle">${CFG.material.placeholderSubtitle}</div>
+      `;
+    }
+
+    if (false && CFG.material.allowLocalPreviewUpload) {
+      const controls = document.createElement("div");
+      controls.className = "material-upload-controls";
+
+      const label = document.createElement("label");
+      label.className = "btn-upload-label";
+      label.innerHTML = `<i data-lucide="image-plus" width="14" height="14"></i><span>${CFG.material.uploadButtonText}</span>`;
+
+      const fileInput = document.createElement("input");
+      fileInput.type = "file";
+      fileInput.accept = "image/*";
+      fileInput.style.display = "none";
+      fileInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          appState.localPreviewImage = ev.target.result;
+          renderMaterialPanel();
+          refreshIcons();
+          showToast("已加载本地预览图片");
+        };
+        reader.readAsDataURL(file);
+      });
+      label.appendChild(fileInput);
+      controls.appendChild(label);
+
+      if (appState.localPreviewImage) {
+        const resetBtn = document.createElement("button");
+        resetBtn.type = "button";
+        resetBtn.className = "btn-utility";
+        resetBtn.textContent = CFG.material.resetImageButtonText;
+        resetBtn.addEventListener("click", () => {
+          appState.localPreviewImage = "";
+          renderMaterialPanel();
+          refreshIcons();
+        });
+        controls.appendChild(resetBtn);
+      }
+
+      els.materialFrame.appendChild(controls);
+    }
+
+    // 渲染材料信息字段
+    els.materialMetaList.innerHTML = "";
+    (mat ? [{label:"任务描述",value:mat.task},{label:"系统背景",value:mat.background}] : CFG.material.fields).forEach((field) => {
+      const item = document.createElement("div");
+      item.className = "material-meta-item";
+
+      const label = document.createElement("div");
+      label.className = "material-meta-label";
+      label.textContent = field.label;
+
+      const val = document.createElement("div");
+      val.className = "material-meta-value";
+      val.textContent = field.value;
+
+      item.appendChild(label);
+      item.appendChild(val);
+      els.materialMetaList.appendChild(item);
+    });
+  }
+
+  function renderWorkspaceHeaderStatus() {
+    const stageId = appState.record.currentStageId;
+    const stageRec = appState.record.stages[stageId];
+    els.stageStatusChip.className = "stage-status-chip";
+
+    if (appState.record.submittedAt && stageId === CFG.stages[CFG.stages.length - 1].id) {
+      els.stageStatusChip.classList.add("submitted");
+      els.stageStatusChip.innerHTML = `<i data-lucide="check-circle-2" width="13" height="13"></i><span>${CFG.uiText.statusSubmittedBadge} · ${formatLocalTime(appState.record.submittedAt)}</span>`;
+    } else if (stageRec && stageRec.lastSavedAt) {
+      els.stageStatusChip.classList.add("saved");
+      els.stageStatusChip.innerHTML = `<i data-lucide="check" width="13" height="13"></i><span>${CFG.uiText.statusSavedPrefix}${formatLocalTime(stageRec.lastSavedAt)}</span>`;
+    } else {
+      els.stageStatusChip.innerHTML = `<i data-lucide="circle-dot" width="13" height="13"></i><span>${CFG.uiText.statusUnsaved}</span>`;
+    }
+    refreshIcons();
+  }
+
+  function renderPreviousStagesViewer() {
+    const currentIndex = getStageIndex(appState.record.currentStageId);
+    els.previousRecordsContainer.innerHTML = "";
+
+    if (currentIndex <= 0) {
+      return;
+    }
+
+    const prevStages = CFG.stages.slice(0, currentIndex);
+    const details = document.createElement("details");
+    details.className = "previous-records-details";
+
+    const summary = document.createElement("summary");
+    summary.className = "previous-records-summary";
+    summary.innerHTML = `<span>${CFG.uiText.previousRecordsTitle}</span><i data-lucide="chevron-down" width="15" height="15"></i>`;
+    details.appendChild(summary);
+
+    const body = document.createElement("div");
+    body.className = "previous-records-body";
+
+    let hasAnyContent = false;
+    prevStages.forEach((pStage) => {
+      const pRec = appState.record.stages[pStage.id];
+      const responses = pRec ? pRec.finalResponse : {};
+      const nonEmptyFields = pStage.fields.filter(
+        (f) => responses[f.id] && responses[f.id].trim().length > 0
+      );
+
+      if (nonEmptyFields.length > 0) {
+        hasAnyContent = true;
+        const card = document.createElement("div");
+        card.className = "prev-stage-card";
+
+        const title = document.createElement("div");
+        title.className = "prev-stage-title";
+        title.textContent = pStage.workspaceTitle;
+        card.appendChild(title);
+
+        nonEmptyFields.forEach((f) => {
+          const fWrap = document.createElement("div");
+          fWrap.className = "prev-field-item";
+
+          const fLabel = document.createElement("div");
+          fLabel.className = "prev-field-label";
+          fLabel.textContent = f.label;
+
+          const fText = document.createElement("div");
+          fText.className = "prev-field-text";
+          fText.textContent = responses[f.id];
+
+          fWrap.appendChild(fLabel);
+          fWrap.appendChild(fText);
+          card.appendChild(fWrap);
+        });
+
+        body.appendChild(card);
+      }
+    });
+
+    if (!hasAnyContent) {
+      const emptyNote = document.createElement("div");
+      emptyNote.style.fontSize = "12.5px";
+      emptyNote.style.color = "var(--text-secondary)";
+      emptyNote.textContent = CFG.uiText.noPreviousRecordsText;
+      body.appendChild(emptyNote);
+    }
+
+    details.appendChild(body);
+    els.previousRecordsContainer.appendChild(details);
+  }
+
+  function renderWorkspacePanel() {
+    const stageIdx = getStageIndex(appState.record.currentStageId);
+    const stageCfg = getStageConfig(appState.record.currentStageId);
+    const stageRec = appState.record.stages[stageCfg.id];
+
+    els.workspaceTitle.textContent = stageCfg.workspaceTitle;
+    els.stagePromptBox.textContent = stageCfg.prompt;
+    renderWorkspaceHeaderStatus();
+    renderPreviousStagesViewer();
+
+    // 渲染当前阶段的多行输入框
+    els.fieldsStack.innerHTML = "";
+    stageCfg.fields.forEach((field) => {
+      const group = document.createElement("div");
+      group.className = "field-group";
+
+      const label = document.createElement("label");
+      label.className = "field-label";
+      label.htmlFor = `field_${field.id}`;
+      label.textContent = field.label;
+
+      const textarea = document.createElement("textarea");
+      textarea.className = "field-textarea";
+      textarea.id = `field_${field.id}`;
+      textarea.rows = field.rows || 3;
+      textarea.placeholder = field.placeholder || "";
+      textarea.value = (stageRec.finalResponse && stageRec.finalResponse[field.id]) || "";
+
+      textarea.addEventListener("input", (e) => {
+        stageRec.finalResponse[field.id] = e.target.value;
+        persistGroupRecord(appState.record);
+        clearTimeout(appState.draftTimer);
+        appState.draftTimer = setTimeout(() => { appState.draftTimer = null; sendEvent("draft_update", {fields: {...stageRec.finalResponse}}); }, 300);
+      });
+
+      group.appendChild(label);
+      group.appendChild(textarea);
+      els.fieldsStack.appendChild(group);
+    });
+
+    // 底部按钮文案更新
+    els.saveStageBtn.querySelector("span").textContent = CFG.uiText.saveStageButton;
+    const isLastStage = stageIdx === CFG.stages.length - 1;
+    els.nextStageBtn.querySelector("span").textContent = isLastStage
+      ? CFG.uiText.submitFinalButton
+      : CFG.uiText.nextStageButton;
+  }
+
+  function renderAiPanel() {
+    els.aiSectionTitle.textContent = CFG.aiAssistant.sectionTitle;
+    const groupCfg = getGroupConfig(appState.currentGroupId);
+    const stageId = appState.record.currentStageId;
+    const stageRec = appState.record.stages[stageId];
+    const aiEnabled = isAiEnabledFor(groupCfg.id, stageId);
+
+    els.aiContentArea.innerHTML = "";
+
+    if (groupCfg.isControlGroup) {
+      // G0 对照组：所有阶段均锁定
+      const box = document.createElement("div");
+      box.className = "ai-status-box locked";
+      box.innerHTML = `
+        <div class="ai-status-header">
+          <i data-lucide="lock" width="16" height="16"></i>
+          <span>${CFG.aiAssistant.controlGroupHeading}</span>
+        </div>
+        <p class="ai-status-desc">${CFG.aiAssistant.controlGroupMessage}</p>
+      `;
+      els.aiContentArea.appendChild(box);
+    } else if (!aiEnabled) {
+      // G1/G2/G3 非开启阶段
+      const box = document.createElement("div");
+      box.className = "ai-status-box locked";
+      box.innerHTML = `
+        <div class="ai-status-header">
+          <i data-lucide="lock" width="16" height="16"></i>
+          <span>${CFG.aiAssistant.unavailableHeading}</span>
+        </div>
+        <p class="ai-status-desc">${CFG.aiAssistant.unavailableMessage}</p>
+      `;
+      els.aiContentArea.appendChild(box);
+    } else {
+      // 当前实验组与阶段开启 AI 辅助
+      const box = document.createElement("div");
+      box.className = "ai-status-box available";
+      box.innerHTML = `
+        <div class="ai-status-header">
+          <i data-lucide="sparkles" width="16" height="16"></i>
+          <span>${CFG.aiAssistant.availableHeading}</span>
+        </div>
+        <p class="ai-status-desc">${CFG.aiAssistant.availableHint}</p>
+      `;
+      els.aiContentArea.appendChild(box);
+
+      const triggerBtn = document.createElement("button");
+      triggerBtn.type = "button";
+      triggerBtn.className = "btn-ai-trigger";
+      triggerBtn.disabled = Boolean(stageRec.aiInvoked);
+      triggerBtn.innerHTML = stageRec.aiInvoked
+        ? `<i data-lucide="check-circle" width="16" height="16"></i><span>${CFG.aiAssistant.invokedButtonText}</span>`
+        : `<i data-lucide="sparkles" width="16" height="16"></i><span>${CFG.aiAssistant.triggerButtonText}</span>`;
+      triggerBtn.addEventListener("click", handleInvokeAiAssistance);
+      els.aiContentArea.appendChild(triggerBtn);
+
+      if (stageRec.aiInvoked) {
+        const promptData = CFG.aiAssistant.stagePrompts[stageId];
+        if (promptData) {
+          const card = document.createElement("div");
+          card.className = "ai-prompt-card";
+
+          const cuesHtml = (promptData.cues || []).map((c) => `<li>${c}</li>`).join("");
+          card.innerHTML = `
+            <h4 class="ai-prompt-title">
+              <i data-lucide="lightbulb" width="15" height="15"></i>
+              <span>${promptData.title}</span>
+            </h4>
+            <p class="ai-prompt-summary">${promptData.summary}</p>
+            <ul class="ai-cues-list">${cuesHtml}</ul>
+            <p class="ai-scaffolding-note">${CFG.aiAssistant.scaffoldingNote}</p>
+          `;
+          els.aiContentArea.appendChild(card);
+        }
+      }
+    }
+
+    // 实验条件状态元信息
+    const meta = document.createElement("div");
+    meta.className = "ai-group-meta";
+    meta.innerHTML = `
+      <div>当前实验条件：<strong>${groupCfg.fullLabel}</strong></div>
+      <div>${groupCfg.description}</div>
+    `;
+    els.aiContentArea.appendChild(meta);
+  }
+
+  function refreshIcons() {
+    if (window.lucide && typeof window.lucide.createIcons === "function") {
+      window.lucide.createIcons();
+    }
+  }
+
+  function renderAll() {
+    renderHeader();
+    renderMaterialPanel();
+    renderWorkspacePanel();
+    renderAiPanel();
+    refreshIcons();
+  }
+
+  // --------------------------------------------------------------------------
+  // 数据导出（JSON / CSV）与重置
+  // --------------------------------------------------------------------------
+  function triggerFileDownload(filename, content, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportJson() {
+    persistGroupRecord(appState.record);
+    const payload = {
+      exportedAt: nowISO(),
+      platform: CFG.platform.title,
+      pid: appState.pid,
+      material_id: appState.currentMaterialId,
+      materialName: (appState.materials.find(m => m.id === appState.currentMaterialId) || {}).name || "",
+      record: appState.record
+    };
+    const filename = `ui-critique-lab_${appState.record.groupId}_${new Date().toISOString().slice(0, 10)}.json`;
+    triggerFileDownload(filename, JSON.stringify(payload, null, 2), "application/json;charset=utf-8");
+    showToast(`已导出 ${appState.record.groupId} 实验记录 (JSON)`);
+  }
+
+  function escapeCsvCell(val) {
+    const str = val === null || val === undefined ? "" : String(val);
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+
+  function exportCsv() {
+    persistGroupRecord(appState.record);
+    const headers = [
+      "被试编号",
+      "material_id",
+      "实验组编号",
+      "实验组名称",
+      "阶段编号",
+      "阶段名称",
+      "字段编号",
+      "字段名称",
+      "首次填写内容",
+      "最终填写内容",
+      "是否开放 AI 辅助",
+      "是否调用 AI 辅助",
+      "AI 辅助调用时间",
+      "首次保存时间",
+      "最近保存时间",
+      "提交时间"
+    ];
+
+    const rows = [headers.join(",")];
+    CFG.stages.forEach((stage) => {
+      const sRec = appState.record.stages[stage.id];
+      stage.fields.forEach((field) => {
+        const initVal = sRec.initialResponse ? sRec.initialResponse[field.id] || "" : "";
+        const finalVal = sRec.finalResponse ? sRec.finalResponse[field.id] || "" : "";
+        const row = [
+          appState.pid,
+          appState.currentMaterialId,
+          appState.record.groupId,
+          appState.record.groupName,
+          stage.id,
+          stage.workspaceTitle,
+          field.id,
+          field.label,
+          initVal,
+          finalVal,
+          sRec.aiAvailable,
+          sRec.aiInvoked,
+          sRec.aiInvokedAt || "",
+          sRec.initialSavedAt || "",
+          sRec.lastSavedAt || "",
+          appState.record.submittedAt || ""
+        ].map(escapeCsvCell);
+        rows.push(row.join(","));
+      });
+    });
+
+    // 添加 UTF-8 BOM 以确保 Excel 正常识别中文
+    const csvContent = "\uFEFF" + rows.join("\n");
+    const filename = `ui-critique-lab_${appState.record.groupId}_${new Date().toISOString().slice(0, 10)}.csv`;
+    triggerFileDownload(filename, csvContent, "text/csv;charset=utf-8");
+    showToast(`已导出 ${appState.record.groupId} 实验记录 (CSV)`);
+  }
+
+  function confirmResetCurrentGroup() {
+    const groupCfg = getGroupConfig(appState.currentGroupId);
+    openModal({
+      title: `重置 ${groupCfg.fullLabel} 数据`,
+      body: "确认清空当前实验组已填写的评价内容、AI 调用记录与阶段切换日志吗？其他实验组的数据不会受到影响。",
+      confirmText: "确认重置",
+      cancelText: "取消",
+      showCancel: true,
+      onConfirm: () => {
+        safeRemoveStorage(CFG.platform.storageKeyPrefix + appState.currentGroupId);
+        appState.record = createEmptyGroupRecord(appState.currentGroupId);
+        persistGroupRecord(appState.record);
+        renderAll();
+        showToast(`已重置 ${groupCfg.id} 实验数据`);
+      }
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // 事件绑定与初始化
+  // --------------------------------------------------------------------------
+  function stageCode(stageId) { return ({perception:"L1",comprehension:"L2",projection:"L3",integration:"L4"})[stageId] || stageId; }
+  function flushDraftUpdate() {
+    if (appState.draftTimer == null) return;
+    clearTimeout(appState.draftTimer);
+    appState.draftTimer = null;
+    const stageId = appState.record.currentStageId;
+    sendEvent("draft_update", {fields: {...appState.record.stages[stageId].finalResponse}});
+  }
+  function sendEvent(event, extra={}) {
+    if(appState.socket?.readyState!==WebSocket.OPEN) return;
+    const data={event,pid:appState.pid,group:appState.currentGroupId,material_id:appState.currentMaterialId,stage:stageCode(appState.record.currentStageId),...extra};
+    if (data.stage) data.stage=stageCode(data.stage);
+    appState.socket.send(JSON.stringify(data));
+  }
+  async function initRealtime(){
+    try { appState.materials = await (await fetch("/api/materials")).json(); }
+    catch (err) { console.error("无法加载 materials.json", err); showToast("材料加载失败，请检查后端服务"); return; }
+    if (!appState.materials.some(m => m.id === appState.currentMaterialId)) appState.currentMaterialId = "1";
+    const sw = document.getElementById("materialSwitcher"); sw.innerHTML = "";
+    appState.materials.forEach(m => {
+      const b = document.createElement("button"); b.type="button";
+      b.className = "pill-btn" + (m.id === appState.currentMaterialId ? " active" : ""); b.textContent = `材料 ${m.id}`;
+      b.onclick = () => { if (m.id === appState.currentMaterialId) return; flushDraftUpdate(); appState.currentMaterialId=m.id; sendEvent("material_change", {material_id:m.id}); renderAll(); initMaterialButtons(); };
+      sw.appendChild(b);
+    });
+    renderMaterialPanel();
+    if (appState.socket) return;
+    const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`); appState.socket=ws;
+    ws.onopen = () => sendEvent("hello", {fields: appState.record.stages[appState.record.currentStageId].finalResponse});
+    ws.onmessage = e => { const m=JSON.parse(e.data); if(m.event === "woz_hint" && m.pid === appState.pid){ els.aiContentArea.innerHTML='<div class="ai-status-box available">AI 正在思考…</div>'; setTimeout(()=>{const card=document.createElement("div");card.className="ai-prompt-card";card.textContent=m.response_text;els.aiContentArea.replaceChildren(card);},1500); } };
+  }
+  function initMaterialButtons(){
+    const sw=document.getElementById("materialSwitcher");
+    [...sw.children].forEach((b,i)=>b.classList.toggle("active",appState.materials[i].id===appState.currentMaterialId));
+  }
+  function bindEvents() {
+    els.saveStageBtn.addEventListener("click", () => saveCurrentStage({ showNotification: true }));
+    els.nextStageBtn.addEventListener("click", handleNextOrSubmit);
+    els.exportJsonBtn.addEventListener("click", exportJson);
+    els.exportCsvBtn.addEventListener("click", exportCsv);
+    els.resetGroupBtn.addEventListener("click", confirmResetCurrentGroup);
+
+    els.modalCancelBtn.addEventListener("click", closeModal);
+    els.modalConfirmBtn.addEventListener("click", () => {
+      const fn = appState.modalConfirmHandler;
+      closeModal();
+      if (typeof fn === "function") fn();
+    });
+    els.modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === els.modalBackdrop) closeModal();
+    });
+  }
+
+  bindEvents();
+  renderAll();
+  initRealtime();
+})();
+
+  </script>
+</body>
+</html>

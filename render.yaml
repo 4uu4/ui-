@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: interface-evaluation-lab
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/materials
+    envVars:
+      - key: DB_PATH
+        value: /var/data/experiment_logs.db
+    disk:
+      name: experiment-logs
+      mountPath: /var/data
+      sizeGB: 1
