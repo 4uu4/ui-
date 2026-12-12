@@ -1,37 +1,55 @@
 # 界面评价实验室
 
-这个项目可以用两种方式使用：
+可以让两台连着同一个 Wi-Fi 的电脑一起使用：一台电脑负责运行网站，另一台用浏览器打开主试台。**只需要运行网站的电脑安装 Python；另一台电脑不需要安装 Python、Codex 或项目文件。**
 
-1. **日常实验：**打开部署后的网站链接即可。被试用首页，主试用 `/wizard`。
-2. **修改项目：**在新电脑上用 Codex 或 VS Code 打开 GitHub 仓库，修改后保存并推送到 GitHub；Render 会自动更新网站。
+## 两台电脑连接同一个 Wi-Fi 使用
 
-旧电脑不需要一直开机。Render 负责运行网站，GitHub 负责保存代码。
+### 电脑 A：运行网站的电脑
 
-## 部署到 Render
+1. 把本项目下载并解压到电脑 A。安装 Python 3.11 或更新版本。
+2. 在项目文件夹里打开 PowerShell 或终端，第一次运行以下命令安装所需组件：
 
-仓库中已有 `render.yaml`，它会让 Render 用 Python 启动 FastAPI，并把 SQLite 日志保存到 1 GB 持久磁盘。此配置使用 Render 付费的 Starter 服务；Render 当前基础费用约为每月 7 美元，磁盘另计。
+   ```powershell
+   py -m venv .venv
+   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+   ```
 
-1. 在 GitHub 新建一个 **Private（私有）** 仓库，把本项目文件上传进去。
-2. 登录 Render，选择 **New → Blueprint**，连接这个 GitHub 仓库。
-3. Render 读取 `render.yaml` 后显示服务和磁盘费用；确认后开始部署。
-4. 部署完成后，在 Render 服务页面复制 `onrender.com` 网站地址。
-5. 被试打开网站首页；主试打开同一地址后加 `/wizard`。
+3. 每次要使用网站时，在同一个项目文件夹运行：
 
-代码仓库设为私有只会隐藏源文件，不会限制网站链接的访问。部署前请先设置好主试台和日志的访问保护；当前版本尚未提供登录保护。实验日志也不要上传到 GitHub，`.gitignore` 已排除本机 SQLite 日志文件。
+   ```powershell
+   .\.venv\Scripts\python.exe -m uvicorn app:app --host 0.0.0.0 --port 8000
+   ```
 
-## 在新电脑本机运行
+4. 如果 Windows 弹出防火墙提示，选择允许 **专用网络**访问 Python。
+5. 在电脑 A 的 PowerShell 运行 `ipconfig`，找到 Wi-Fi 网络适配器下面的“IPv4 地址”，例如 `192.168.1.20`。这个数字就是电脑 A 在当前 Wi-Fi 下的地址。
+6. 保持电脑 A 开机、保持这个 PowerShell 窗口打开。关闭窗口或让电脑休眠，网站就会停止运行。
 
-如果要离线修改或临时本机运行，需要先安装 Python 3.11 或更新版本，然后在项目文件夹打开终端，依次运行：
+### 电脑 B：打开主试台的电脑
 
-```powershell
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-uvicorn app:app --reload
-```
+1. 确认电脑 B 也连接到和电脑 A **同一个 Wi-Fi**。
+2. 打开浏览器，在地址栏输入电脑 A 的 IPv4 地址。把下面的示例地址换成你刚才查到的地址：
 
-浏览器访问 `http://127.0.0.1:8000`。此地址仅供这台电脑本机使用；若要让异地被试访问，请使用 Render 部署后的网址。关闭本机程序后，本机网址就会停止服务。
+   - 被试界面：`http://192.168.1.20:8000`
+   - 主试台：`http://192.168.1.20:8000/wizard`
+
+电脑 B 只用浏览器，不需要打开 Codex，也不需要下载项目文件。两台电脑访问的是电脑 A 上同一个运行中的网站，所以主试台能看到被试界面的实时更新。
+
+### 如果电脑 B 打不开网页
+
+- 再确认两台电脑连的是同一个 Wi-Fi。
+- 确认电脑 A 上启动命令包含 `--host 0.0.0.0`，并且命令窗口还开着。
+- 确认输入的是电脑 A 的 Wi-Fi“IPv4 地址”，而不是 `127.0.0.1`。
+- 检查 Windows 防火墙是否允许 Python 在专用网络通信。
+- 如果电脑 A 重启或重新连接 Wi-Fi，它的 IPv4 地址可能会改变，需要重新运行 `ipconfig` 查询。
+
+## 两台电脑不在同一个地方
+
+上面的地址只在同一个 Wi-Fi 网络内可用。如果主试和被试在不同地点，就需要使用云端托管或安全的网络连接工具。仓库里保留了可选的 Render 配置，但同一 Wi-Fi 使用时不需要 Render。
+
+## 修改项目
+
+修改代码的人可以在自己的电脑上用 Codex 或 VS Code 打开项目文件。各自下载的副本互不自动同步；要分享修改，可以把更新后的文件发给对方，或通过 GitHub 提交更新。
 
 ## 实验日志
 
-本机运行时，日志保存在项目目录的 `experiment_logs.db`。Render 部署时，日志保存在 Render 持久磁盘中，可从网站的 `/api/logs.csv` 导出。不要把真实实验日志提交到代码仓库。
+实验日志保存在运行网站的电脑上的 `experiment_logs.db`。同一 Wi-Fi 的电脑通过网站使用时，日志也都写入电脑 A 的这个文件。真实实验日志不要提交到 GitHub；仓库的 `.gitignore` 已排除该文件。
