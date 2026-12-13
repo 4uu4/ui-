@@ -16,7 +16,7 @@ const fieldLabels = {
 
 function position(user) {
   const stage = user.completed ? "实验已完成" : stageLabels[user.stage];
-  return `${user.pid} / ${user.group} / ${blockLabels[user.block]} / ${user.trial_order}/4 / 材料 ${user.material_id} / ${stage}`;
+  return `${user.pid} / ${user.group} / ${blockLabels[user.block]} / ${user.trial_order}/${user.trial_count} / 材料 ${user.material_id} / ${stage}`;
 }
 
 function updateUser(user) {

@@ -1,11 +1,12 @@
 export const blockLabels = {
   pre_test: "前测",
+  mid_test: "中测",
   mid_test_1: "中测1",
   mid_test_2: "中测2",
   post_test: "后测",
 };
 
-export const stageLabels = { L1: "01 感知", L2: "02 理解", L3: "03 预测", L4: "04 整合" };
+export const stageLabels = { L1: "01 感知", L2: "02 理解", L3: "03 预测", L4: "04 综合回顾与补充" };
 
 export async function request(url, method = "GET", body) {
   const response = await fetch(url, {

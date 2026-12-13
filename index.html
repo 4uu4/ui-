@@ -333,8 +333,9 @@ input {
 }
 
 .material-preview-img {
+  width: 100%;
   max-width: 100%;
-  max-height: 460px;
+  max-height: 560px;
   height: auto;
   border-radius: 12px;
   object-fit: contain;
@@ -367,28 +368,6 @@ input {
 
 .btn-upload-label:hover {
   background: #e8e2f5;
-}
-
-.material-meta-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  border-top: 1px solid var(--bg-muted);
-  padding-top: 14px;
-}
-
-.material-meta-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.material-meta-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
 }
 
 .material-meta-value {
@@ -437,12 +416,29 @@ input {
 }
 
 .stage-prompt-box {
+  white-space: pre-line;
   font-size: 13.5px;
   color: var(--text-secondary);
   background: var(--bg-subtle);
   border-left: 3px solid var(--lavender-500);
   border-radius: 0 8px 8px 0;
   padding: 10px 12px;
+}
+
+.field-description { white-space: pre-line; }
+.evaluation-timer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: var(--bg-subtle); }
+.evaluation-timer time { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.evaluation-timer.timer-warning { background: #fff3db; color: #783d06; }
+.evaluation-timer [role="status"]:empty { display: none; }
+.review-answers { display: grid; gap: 12px; margin: 16px 0; }
+.review-answers section { padding: 12px; border-radius: 8px; background: var(--bg-subtle); }
+.review-answers h3, .review-answers h4, .review-answers p { margin: 0 0 8px; }
+.review-answers p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.review-choice { margin: 14px 0; padding: 12px; border: 1px solid var(--border-light); border-radius: 8px; }
+.review-choice label { display: flex; gap: 8px; margin: 8px 0; }
+.review-choice input { flex: none; width: auto; }
+@media (min-width: 761px) {
+  #workspace .review-grid { grid-template-columns: minmax(250px, 2fr) minmax(0, 3fr); }
 }
 
 /* 前序阶段查看折叠区 */
@@ -842,6 +838,47 @@ input {
 .header-top-row { align-items: center; }
 .entry-card { max-width: 520px; margin: 32px auto; }
 .entry-card h2 { margin: 0 0 16px; }
+#startCard { font-size: 17px; }
+#startCard h2 { font-size: 25px; }
+#startCard .field-label, #startBtn { font-size: 16px; }
+.entry-intro { margin: 0 0 20px; font-size: 18px; line-height: 1.65; }
+.reading-page {
+  max-width: 1240px;
+  margin: 24px auto;
+  padding: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  gap: clamp(16px, 3vw, 44px);
+  background: radial-gradient(circle, #d8d2e8 1px, transparent 1px) 0 0 / 24px 24px;
+}
+.reading-page .panel-card { border: 1px solid #e2dcef; }
+.reading-material { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.reading-heading { display: flex; align-items: flex-start; gap: 12px; width: 100%; }
+.reading-heading h2, .reading-copy h3 { margin: 0; color: #29204d; }
+.reading-heading h2 { font-size: 24px; }
+.reading-copy h3 { font-size: 22px; }
+.reading-tag { padding: 4px 10px; border-radius: 12px; background: #7053b9; color: white; white-space: nowrap; }
+.reading-image { display: block; max-width: 100%; max-height: 68vh; height: auto; object-fit: contain; }
+.image-zoom { display: grid; place-items: center; width: 100%; border: 0; padding: 0; background: transparent; cursor: zoom-in; }
+.image-dialog { max-width: 96vw; max-height: 96vh; padding: 12px; border: 0; border-radius: 12px; }
+.image-dialog::backdrop { background: rgb(15 12 28 / 80%); }
+.image-dialog form { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.image-dialog img { display: block; max-width: 90vw; max-height: 82vh; width: auto; height: auto; margin: auto; object-fit: contain; }
+.reading-copy { min-width: 0; display: grid; align-content: space-between; gap: 20px; }
+.reading-copy p {
+  margin: 10px 0 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #f7f4fc;
+  color: #29204d;
+  font-size: 18px;
+  line-height: 1.7;
+}
+.reading-confirm { display: flex; justify-content: flex-end; background: #f5f1fc; }
+.reading-confirm button { background: #6747b9; font-size: 18px; min-height: 52px; padding: 12px 24px; }
+@media (max-width: 760px) {
+  .reading-page { grid-template-columns: minmax(0, 1fr); padding: 8px; }
+}
 .entry-form { display: grid; gap: 14px; }
 .entry-form input, .entry-form select {
   width: 100%; border: 1px solid #cbd5e1; border-radius: 8px;
@@ -871,7 +908,7 @@ input {
       </div>
       <div class="experiment-progress">
         <span id="progressText" role="status">等待启动</span>
-        <progress id="experimentProgress" max="16" value="0" aria-label="实验进度"></progress>
+        <progress id="experimentProgress" max="12" value="0" aria-label="实验进度"></progress>
       </div>
       <div id="connectionStatus" class="page-message" role="status"></div>
     </div>
@@ -881,6 +918,7 @@ input {
     <noscript><p class="nojs">请启用 JavaScript 后重新打开实验。</p></noscript>
     <section id="startCard" class="panel-card entry-card">
       <h2>实验启动卡</h2>
+      <p class="entry-intro">你将以新手设计师的身份，在前测、中测和后测中各评估一个 UI 界面。每次请依次观察界面、分析问题并预测可能的影响，最后回顾作答，按需补充或修正。</p>
       <form id="startForm" class="entry-form">
         <div class="field-group">
           <label for="participantId" class="field-label">被试编号</label>
@@ -898,26 +936,64 @@ input {
       </form>
     </section>
 
+    <section id="readingPage" class="reading-page" aria-labelledby="readingTitle" hidden>
+      <div class="panel-card reading-material">
+        <div class="reading-heading">
+          <span id="readingTag" class="reading-tag"></span>
+          <h2 id="readingTitle" tabindex="-1"></h2>
+        </div>
+        <button class="image-zoom" type="button" aria-label="放大 UI 截图">
+          <img id="readingImage" class="reading-image" alt="">
+        </button>
+      </div>
+      <div class="reading-copy">
+        <section class="panel-card">
+          <h3>任务描述</h3>
+          <p id="readingTask"></p>
+        </section>
+        <section class="panel-card">
+          <h3>系统背景</h3>
+          <p id="readingBackground"></p>
+        </section>
+        <form id="readingConfirm" class="panel-card reading-confirm">
+          <button class="btn-primary-dark" type="submit">确认并继续 →</button>
+        </form>
+      </div>
+    </section>
+
     <div id="workspace" hidden>
-      <div class="three-column-grid">
+      <div id="workspaceGrid" class="three-column-grid">
         <section class="panel-card" aria-label="评价材料">
           <div class="panel-header"><h2 id="materialSectionTitle" class="panel-title"></h2></div>
           <div id="materialFrame" class="material-frame has-image"></div>
-          <div id="materialMetaList" class="material-meta-list"></div>
         </section>
 
         <section class="panel-card" aria-label="人工评价工作区">
           <div class="panel-header"><h2 id="workspaceTitle" class="panel-title" tabindex="-1"></h2></div>
+          <div id="evaluationTimer" class="evaluation-timer">
+            <span id="evaluationTimerLabel">本题剩余时间</span>
+            <time id="evaluationTimeLeft" role="timer" aria-labelledby="evaluationTimerLabel">10:00</time>
+            <span id="evaluationTimerNotice" role="status"></span>
+          </div>
           <div id="stagePromptBox" class="stage-prompt-box"></div>
           <div id="previousRecordsContainer"></div>
           <div id="fieldsStack" class="fields-stack"></div>
+          <fieldset id="reviewChoice" class="review-choice" hidden>
+            <legend class="field-label">自主补充与修正</legend>
+            <label><input type="radio" name="reviewChoice" value="supplement">我有需要补充或修正的内容。</label>
+            <label><input type="radio" name="reviewChoice" value="none">我已完成回顾，暂无需要补充的内容。</label>
+            <div id="reviewSupplementGroup" class="field-group" hidden>
+              <label for="reviewSupplement" class="field-label">补充或修正内容</label>
+              <textarea id="reviewSupplement" class="field-textarea" rows="5"></textarea>
+            </div>
+          </fieldset>
           <div class="workspace-footer">
             <div id="workspaceError" class="page-message" role="alert"></div>
             <button id="nextStageBtn" type="button" class="btn-primary-dark"></button>
           </div>
         </section>
 
-        <section class="panel-card ai-panel" aria-labelledby="aiSectionTitle">
+        <section id="participantAiPanel" class="panel-card ai-panel" aria-labelledby="aiSectionTitle">
           <div class="panel-header"><h2 id="aiSectionTitle" class="panel-title"></h2></div>
           <div id="aiContentArea" aria-live="polite"></div>
         </section>
@@ -926,7 +1002,7 @@ input {
 
     <section id="completeCard" class="panel-card entry-card" hidden>
       <h2 id="completeTitle" tabindex="-1">实验已完成</h2>
-      <p>四题评价已保存。感谢参与。</p>
+      <p>本次评价和回顾记录已保存。感谢参与。</p>
       <div class="completion-links">
         <a id="download-csv" class="btn-utility">导出整场完整数据 CSV</a>
         <a id="download-json" class="btn-utility">导出整场完整数据 JSON</a>
@@ -934,6 +1010,10 @@ input {
       </div>
     </section>
   </main>
+  <dialog id="imageDialog" class="image-dialog" aria-label="UI 截图大图">
+    <form method="dialog"><button class="btn-utility" autofocus>关闭大图</button></form>
+    <img id="zoomedImage" alt="">
+  </dialog>
 <script>
 window.EXPERIMENT_STAGES =
 [
@@ -942,25 +1022,20 @@ window.EXPERIMENT_STAGES =
       stepNumber: "01",
       tabLabel: "01 感知",
       shortLabel: "感知",
-      workspaceTitle: "感知｜观察记录",
-      prompt: "请围绕当前用户的注册任务，从上到下扫描界面，找出可能影响阅读、理解或操作的线索（请尽量全面扫描，用 1、2、3 分条记录）：",
+      workspaceTitle: "01 感知阶段（Perception）",
+      prompt: "阶段任务：界面信息观察与识别\n\n请结合当前用户的使用情境与任务目标，观察界面中与完成该任务相关的元素及信息。\n\n注意：本阶段并不要求你寻找界面中的设计问题，也不需要判断设计的好坏。你只需要客观记录与用户任务相关的界面元素及其可见特征，无论你认为这些设计是否合理。\n\n请按 1、2、3…… 分点作答，每点写一条观察记录。",
+      legacyFields: [{ id: "interfaceEvidence", label: "界面证据" }],
       fields: [
         {
           id: "observationArea",
-          label: "观察区域",
-          placeholder: "你关注了哪些界面区域或控件？请分条列出，如 1. 顶部导航 2. 表单输入框…",
-          rows: 3
-        },
-        {
-          id: "visibleFeatures",
-          label: "可见特征",
-          placeholder: "这些区域在文字、颜色对比、字号、按钮样式或布局上直接呈现了什么特征？",
+          label: "问题一｜界面元素识别",
+          description: "你观察到了哪些与当前用户任务相关的界面元素或信息？请指出它们所在的位置。",
           rows: 4
         },
         {
-          id: "interfaceEvidence",
-          label: "界面证据",
-          placeholder: "请逐条列出你在截图中直接看到的文字、图标或状态证据（先不分析原因）。",
+          id: "visibleFeatures",
+          label: "问题二｜界面特征描述",
+          description: "请按照问题一中列出的界面元素，逐条描述你实际观察到的客观特征（如视觉特征、文字与信息内容等）。\n\n本阶段暂不需要分析问题成因、判断设计合理性或提出改进建议。",
           rows: 4
         }
       ]
@@ -970,32 +1045,24 @@ window.EXPERIMENT_STAGES =
       stepNumber: "02",
       tabLabel: "02 理解",
       shortLabel: "理解",
-      workspaceTitle: "理解｜问题分析",
-      prompt: "请基于你在‘感知’阶段记录的线索，站在第一次使用该界面的普通用户角度分析原因（用 1、2、3 分条对应）：",
+      workspaceTitle: "02 理解阶段（Comprehension）",
+      prompt: "阶段任务：界面信息理解与问题分析\n\n请结合当前用户的使用情境与任务目标，对上一阶段记录的界面元素及其特征进行分析，判断这些设计是否能够支持用户顺利完成任务。\n\n注意：并非所有界面特征都构成可用性问题。你需要根据用户的实际需求进行独立判断，并说明判断的原因和依据。本阶段暂不需要预测用户后续的行为，也不需要提出改进建议。\n\n请按 1、2、3…… 分点作答，并让第二问的分析与第一问的判断逐点对应。",
+      legacyFields: [
+        { id: "interfaceCues", label: "界面线索" },
+        { id: "evaluationEvidence", label: "评价依据" }
+      ],
       fields: [
         {
-          id: "interfaceCues",
-          label: "界面线索",
-          placeholder: "为什么这些线索会让用户困惑或漏看信息？请与感知阶段的记录逐条对应。",
-          rows: 3
-        },
-        {
           id: "problemDefinition",
-          label: "问题定义",
-          placeholder: "这些表现违背了哪些设计原则或使用习惯？请用 1、2、3 分条说明。",
+          label: "问题一｜问题识别与判断",
+          description: "结合用户的任务目标，指出上一阶段观察到的哪些界面特征可能妨碍用户完成任务，并说明它们影响的是哪一步。",
           rows: 4
         },
         {
           id: "possibleCauses",
-          label: "可能原因",
-          placeholder: "这些原因会如何阻碍用户看懂要求、填写资料或完成注册？请分条对应说明。",
-          rows: 3
-        },
-        {
-          id: "evaluationEvidence",
-          label: "评价依据",
-          placeholder: "请引用感知阶段记录的可见线索，说明你的判断依据。",
-          rows: 3
+          label: "问题二｜问题成因与依据",
+          description: "请逐条引用具体的界面证据，解释这些特征为什么可能给用户带来困难。",
+          rows: 4
         }
       ]
     },
@@ -1004,62 +1071,35 @@ window.EXPERIMENT_STAGES =
       stepNumber: "03",
       tabLabel: "03 预测",
       shortLabel: "预测",
-      workspaceTitle: "预测｜后果推演",
-      prompt: "请代入真实用户，完整模拟从进入页面、填写信息到点击提交的过程（用 1、2、3 分条推演）：",
+      workspaceTitle: "03 预测阶段（Projection）",
+      prompt: "阶段任务：用户行为与潜在后果推演\n\n请结合当前用户的使用情境与任务目标，以及上一阶段识别和分析的可用性问题，从用户的角度推演其后续可能发生的行为及结果。\n\n注意：本阶段并不要求你重新寻找界面问题，而是基于已有的分析，思考这些问题可能对用户接下来的操作及任务完成产生什么影响。请依据当前界面提供的信息进行合理推测，不将尚未验证的系统行为视为事实。本阶段暂不需要提出改进建议。\n\n请按 1、2、3…… 分点作答，并让第二问的后果与第一问的行为逐点对应。",
+      legacyFields: [
+        { id: "immediateConsequences", label: "直接后果" },
+        { id: "severityAssessment", label: "严重程度评估" }
+      ],
       fields: [
         {
           id: "possibleUserBehavior",
-          label: "可能的用户行为",
-          placeholder: "用户可能做出什么误操作、停顿或犹豫？请按操作过程分条推演。",
-          rows: 3
-        },
-        {
-          id: "immediateConsequences",
-          label: "直接后果",
-          placeholder: "这些行为可能引发什么后续过程或最终结果？请逐条对应说明。",
-          rows: 3
+          label: "问题一｜用户行为预测",
+          description: "面对上一阶段识别出的可用性问题，你认为用户接下来可能会怎么做？请逐条写出你预测的行为，并说明依据。",
+          rows: 4
         },
         {
           id: "potentialConsequences",
-          label: "潜在后果",
-          placeholder: "例如报错返工、误点入口、漏看条款、资料填错或放弃注册；也可写出其他结果。",
-          rows: 3
-        },
-        {
-          id: "severityAssessment",
-          label: "严重程度评估",
-          placeholder: "结合用户完成注册的过程，说明哪些后果最可能发生及其影响。",
-          rows: 3
+          label: "问题二｜潜在后果推演",
+          description: "请逐条说明这些行为可能带来什么结果，以及这些结果会怎样影响用户完成任务。",
+          rows: 4
         }
       ]
     },
     {
       id: "integration",
       stepNumber: "04",
-      tabLabel: "04 整合",
-      shortLabel: "整合",
-      workspaceTitle: "整合｜最终评价",
-      prompt: "请综合前面三步，汇总你最终确认的可用性问题清单与修改建议：",
-      fields: [
-        {
-          id: "mainUsabilityProblems",
-          label: "核心可用性问题",
-          placeholder: "分条列出最终确认的核心问题，标注严重程度（轻微/中等/严重）并说明理由。",
-          rows: 4
-        },
-        {
-          id: "overallEvaluation",
-          label: "综合评价",
-          placeholder: "综合说明当前界面对用户看懂要求、填写资料和完成注册的支持情况。",
-          rows: 4
-        },
-        {
-          id: "improvementSuggestions",
-          label: "改进建议",
-          placeholder: "针对上述问题逐条提出具体、可落地的改进建议。",
-          rows: 4
-        }
-      ]
+      tabLabel: "04 综合回顾与补充",
+      shortLabel: "综合回顾与补充",
+      workspaceTitle: "04 综合回顾与补充阶段",
+      prompt: "请回顾下方的原始作答。如有需要，可以补充新发现或说明想修正的判断。完成回顾后，请选择是否需要补充。",
+      fields: []
     }
   ];
 </script>

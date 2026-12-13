@@ -22,9 +22,11 @@ DB = Path(os.environ.get("DB_PATH", ROOT / "experiment_logs.db"))
 DB.parent.mkdir(parents=True, exist_ok=True)
 
 MATERIAL_IDS = ["1", "2", "3", "4"]
-BLOCK_LABELS = {"pre_test": "前测", "mid_test_1": "中测1", "mid_test_2": "中测2", "post_test": "后测"}
-STAGE_LABELS = {"L1": "01 感知", "L2": "02 理解", "L3": "03 预测", "L4": "04 整合"}
-BLOCKS = tuple(BLOCK_LABELS)
+BLOCK_LABELS = {"pre_test": "前测", "mid_test": "中测", "mid_test_1": "中测1", "mid_test_2": "中测2", "post_test": "后测"}
+STAGE_LABELS = {"L1": "01 感知", "L2": "02 理解", "L3": "03 预测", "L4": "04 综合回顾与补充"}
+BLOCKS = ("pre_test", "mid_test_1", "mid_test_2", "post_test")
+CURRENT_BLOCKS = ("pre_test", "mid_test", "post_test")
+BLOCKS_BY_TRIAL_COUNT = {1: ("mid_test_1",), len(CURRENT_BLOCKS): CURRENT_BLOCKS, len(BLOCKS): BLOCKS}
 STAGES = tuple(STAGE_LABELS)
 TOTAL_STEPS = len(BLOCKS) * len(STAGES)
 AI_STAGES = {"G1": "L1", "G2": "L2", "G3": "L3"}
@@ -35,7 +37,7 @@ STAGE_FIELDS = {
     "L3": {"possibleUserBehavior": "可能的用户行为", "immediateConsequences": "直接后果",
            "potentialConsequences": "潜在后果", "severityAssessment": "严重程度评估"},
     "L4": {"mainUsabilityProblems": "核心可用性问题", "overallEvaluation": "综合评价",
-           "improvementSuggestions": "改进建议"},
+           "improvementSuggestions": "改进建议", "reviewChoice": "回顾选择", "reviewSupplement": "自主补充与修正"},
 }
 EXPORT_LABELS = {
     "participant_id": "被试编号",
@@ -50,6 +52,11 @@ EXPORT_LABELS = {
     "woz_texts": "提示词内容",
     "pre_saved_at": "初稿保存时间",
     "final_saved_at": "终稿保存时间",
+    "review_no_supplement": "主动选择无需补充",
+    "review_started_at": "回顾开始时间",
+    "review_submitted_at": "回顾提交时间",
+    "review_duration_seconds": "回顾作答时长（秒）",
+    "evaluation_report": "最终评价报告",
 }
 
 
@@ -97,6 +104,9 @@ with closing(connect()) as db:
             # Keep the existing keys referenced by answers and hints.
             db.execute("ALTER TABLE experiment_sessions ADD COLUMN pid TEXT")
             db.execute("UPDATE experiment_sessions SET pid = participant_id")
+        answer_columns = {column["name"] for column in db.execute("PRAGMA table_info(experiment_answers)")}
+        if "review_started_at" not in answer_columns:
+            db.execute("ALTER TABLE experiment_answers ADD COLUMN review_started_at TEXT")
         db.execute("""
             CREATE UNIQUE INDEX IF NOT EXISTS experiment_sessions_pid_group
             ON experiment_sessions(pid, group_id)
@@ -153,11 +163,11 @@ def session_row(db, pid, group, expected_session=None):
 
 def stage_position(step, order):
     trial, stage_index = divmod(step, len(STAGES))
-    return BLOCKS[trial], trial + 1, order[trial], STAGES[stage_index]
+    return BLOCKS_BY_TRIAL_COUNT[len(order)][trial], trial + 1, order[trial], STAGES[stage_index]
 
 
 def allows_ai(group, block, stage):
-    return block in ("mid_test_1", "mid_test_2") and AI_STAGES.get(group) == stage
+    return block in ("mid_test", "mid_test_1", "mid_test_2") and AI_STAGES.get(group) == stage
 
 
 def answer_row(db, pid, step):
@@ -176,12 +186,13 @@ def hints_for(db, pid, step):
 def session_state(db, row):
     session_id, step = row["participant_id"], row["step"]
     order = json.loads(row["material_order"])
-    complete = step == TOTAL_STEPS
-    block, trial_order, material_id, stage = stage_position(min(step, TOTAL_STEPS - 1), order)
+    total_steps = len(order) * len(STAGES)
+    complete = step == total_steps
+    block, trial_order, material_id, stage = stage_position(min(step, total_steps - 1), order)
     answer = answer_row(db, session_id, step)
     state = {
         "pid": row["pid"], "session_id": session_id, "group": row["group_id"],
-        "block": block, "trial_order": trial_order,
+        "block": block, "trial_order": trial_order, "trial_count": len(order), "total_steps": total_steps,
         "material_id": material_id, "stage": None if complete else stage, "step": step,
         "revision": row["revision"], "completed": complete,
         "ai_enabled": not complete and allows_ai(row["group_id"], block, stage),
@@ -193,18 +204,36 @@ def session_state(db, row):
     return state
 
 
+def prior_answers(db, session_id, step):
+    start = step - step % len(STAGES)
+    return db.execute(
+        """SELECT step, pre_ai_draft, post_ai_final FROM experiment_answers
+           WHERE participant_id = ? AND step >= ? AND step < ? AND final_saved_at IS NOT NULL
+           ORDER BY step""",
+        (session_id, start, step),
+    ).fetchall()
+
+
+def review_answers(db, session_id, step):
+    return {
+        STAGES[answer["step"] % len(STAGES)]: {
+            "before_ai": json.loads(answer["pre_ai_draft"]) if answer["pre_ai_draft"] is not None else None,
+            "answer": json.loads(answer["post_ai_final"]),
+        }
+        for answer in prior_answers(db, session_id, step)
+    }
+
+
 def participant_state(db, row, state):
     previous = {}
+    review = None
     if not state["completed"]:
-        start = (state["trial_order"] - 1) * len(STAGES)
-        for answer in db.execute(
-            """SELECT step, post_ai_final FROM experiment_answers
-               WHERE participant_id = ? AND step >= ? AND step < ? AND final_saved_at IS NOT NULL
-               ORDER BY step""",
-            (state["session_id"], start, state["step"]),
-        ):
-            previous[STAGES[answer["step"] - start]] = json.loads(answer["post_ai_final"])
-    return {**state, "material_order": json.loads(row["material_order"]), "previous": previous}
+        if state["stage"] == "L4":
+            review = review_answers(db, state["session_id"], state["step"])
+        else:
+            for answer in prior_answers(db, state["session_id"], state["step"]):
+                previous[STAGES[answer["step"] % len(STAGES)]] = json.loads(answer["post_ai_final"])
+    return {**state, "material_order": json.loads(row["material_order"]), "previous": previous, "review": review}
 
 
 async def publish(state, participant=None):
@@ -227,16 +256,22 @@ def advance_revision(db, pid, step_increment=0):
 
 def save_fields(db, row, request, action):
     session_id = row["participant_id"]
+    order = json.loads(row["material_order"])
+    if request.step >= len(order) * len(STAGES):
+        raise HTTPException(409, "该实验没有这个阶段")
+    block, _, _, stage = stage_position(request.step, order)
     existing = answer_row(db, session_id, request.step)
-    fields = {key: request.fields[key] for key in STAGE_FIELDS[STAGES[request.step % len(STAGES)]]
+    allowed_fields = ("reviewChoice", "reviewSupplement") if stage == "L4" else STAGE_FIELDS[stage]
+    fields = {key: request.fields[key] for key in allowed_fields
               if key in request.fields}
+    if stage == "L4" and action == "final" and fields.get("reviewChoice") == "none":
+        fields.pop("reviewSupplement", None)
     encoded = json.dumps(fields, ensure_ascii=False)
     saved_column = {"pre": "pre_ai_draft", "final": "post_ai_final"}.get(action)
     if saved_column and existing and existing[saved_column] == encoded:
         return row, False
     if request.step != row["step"]:
         raise HTTPException(409, "实验已进入其他阶段，请刷新后继续")
-    block, _, _, stage = stage_position(request.step, json.loads(row["material_order"]))
     ai_enabled = allows_ai(row["group_id"], block, stage)
     pre_submitted = bool(existing and existing["pre_saved_at"])
     if action == "draft":
@@ -247,7 +282,12 @@ def save_fields(db, row, request, action):
         if existing and existing["draft"] == encoded:
             return row, False
     else:
-        if not any(value.strip() for value in fields.values()):
+        if stage == "L4" and action == "final":
+            if fields.get("reviewChoice") not in ("supplement", "none"):
+                raise HTTPException(422, "请先选择是否需要补充")
+            if fields["reviewChoice"] == "supplement" and not fields.get("reviewSupplement", "").strip():
+                raise HTTPException(422, "请填写补充或修正内容")
+        elif not any(value.strip() for value in fields.values()):
             raise HTTPException(422, "请先填写当前阶段的评价内容")
         if action == "pre" and (not ai_enabled or pre_submitted):
             raise HTTPException(409, "当前阶段无法再次提交初稿")
@@ -268,11 +308,25 @@ def save_fields(db, row, request, action):
             (encoded, timestamp(), session_id, request.step),
         )
     if action == "final":
+        saved_at = timestamp()
         db.execute(
             """UPDATE experiment_answers SET post_ai_final = ?, final_saved_at = ?
                WHERE participant_id = ? AND step = ?""",
-            (encoded, timestamp(), session_id, request.step),
+            (encoded, saved_at, session_id, request.step),
         )
+        if stage == "L3":
+            db.execute(
+                """INSERT INTO experiment_answers(participant_id, step, review_started_at)
+                   VALUES (?, ?, ?) ON CONFLICT(participant_id, step) DO NOTHING""",
+                (session_id, request.step + 1, saved_at),
+            )
+        elif stage == "L4":
+            db.execute(
+                """UPDATE experiment_answers SET review_started_at = COALESCE(review_started_at, (
+                       SELECT final_saved_at FROM experiment_answers WHERE participant_id = ? AND step = ?
+                   ), ?) WHERE participant_id = ? AND step = ?""",
+                (session_id, request.step - 1, saved_at, session_id, request.step),
+            )
     advance_revision(db, session_id, step_increment=int(action == "final"))
     return session_row(db, row["pid"], row["group_id"]), True
 
@@ -314,7 +368,7 @@ async def start_session(request: StartRequest):
         ):
             raise HTTPException(410, "该实验场次已重置，请重新启动")
         if row is None:
-            order = SystemRandom().sample(MATERIAL_IDS, len(MATERIAL_IDS))
+            order = SystemRandom().sample(MATERIAL_IDS, len(CURRENT_BLOCKS))
             db.execute(
                 """INSERT INTO experiment_sessions(participant_id, pid, group_id, material_order)
                    VALUES (?, ?, ?, ?)""",
@@ -463,14 +517,19 @@ def export_rows(pid, group, session_id):
             hints = hints_for(db, session_id, step)
             pre_answers = export_answers(record["pre_ai_draft"], stage)
             final_answers = export_answers(record["post_ai_final"], stage)
-            if pre_answers is not None and final_answers is not None:
-                # An untouched input may be absent from one snapshot and empty in the other.
-                same_answers = all(
-                    pre_answers.get(key, "") == final_answers.get(key, "")
-                    for key in pre_answers.keys() | final_answers.keys()
-                )
-                if same_answers:
-                    final_answers = None
+            review_choice = (final_answers or {}).get("回顾选择") if stage == "L4" else None
+            review_start = record["review_started_at"] if review_choice else None
+            review_end = record["final_saved_at"] if review_choice else None
+            report = None
+            if review_choice:
+                report = {
+                    STAGE_LABELS[key]: {
+                        "AI介入前作答": item["before_ai"],
+                        "最终作答": item["answer"],
+                    }
+                    for key, item in review_answers(db, session_id, step).items()
+                }
+                report["自主补充与修正"] = final_answers.get("自主补充与修正", "")
             row = {
                 "participant_id": record["pid"], "group": record["group_id"], "block": BLOCK_LABELS[block],
                 "trial_order": trial_order, "material_id": material_id, "stage": STAGE_LABELS[stage],
@@ -479,6 +538,14 @@ def export_rows(pid, group, session_id):
                 "woz_script_ids": [hint["script_id"] for hint in hints],
                 "woz_texts": [hint["response_text"] for hint in hints],
                 "pre_saved_at": record["pre_saved_at"], "final_saved_at": record["final_saved_at"],
+                "review_no_supplement": review_choice == "none" if review_choice else None,
+                "review_started_at": review_start,
+                "review_submitted_at": review_end,
+                "review_duration_seconds": (
+                    (datetime.fromisoformat(review_end) - datetime.fromisoformat(review_start)).total_seconds()
+                    if review_start and review_end else None
+                ),
+                "evaluation_report": report,
             }
             rows.append({label: row[key] for key, label in EXPORT_LABELS.items()})
     return rows

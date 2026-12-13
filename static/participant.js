@@ -10,6 +10,76 @@ let fields = {};
 let busy = false;
 let draftTimer;
 let draftQueue = Promise.resolve();
+let confirmedReadingKey;
+const evaluationDurationMs = 10 * 60 * 1000;
+let evaluationTimerId;
+let evaluationTimerKey;
+let evaluationDeadline;
+
+function stopEvaluationTimer() {
+  clearInterval(evaluationTimerId);
+}
+
+function renderEvaluationTimer() {
+  stopEvaluationTimer();
+  const key = `experiment-timer:${state.session_id}:${state.trial_order}`;
+  if (evaluationTimerKey !== key) {
+    evaluationTimerKey = key;
+    evaluationDeadline = Date.now() + evaluationDurationMs;
+    try {
+      const saved = Number(sessionStorage.getItem(key));
+      if (Number.isFinite(saved) && saved > 0) evaluationDeadline = saved;
+      else sessionStorage.setItem(key, String(evaluationDeadline));
+    } catch {
+      // Keep the current timer in memory if browser storage is unavailable.
+    }
+  }
+  const timer = get("evaluationTimer");
+  const display = get("evaluationTimeLeft");
+  const notice = get("evaluationTimerNotice");
+  const tick = () => {
+    const seconds = Math.max(0, Math.ceil((evaluationDeadline - Date.now()) / 1000));
+    const minutes = String(Math.floor(seconds / 60)).padStart(2, "0");
+    const remainder = String(seconds % 60).padStart(2, "0");
+    display.textContent = `${minutes}:${remainder}`;
+    display.dateTime = `PT${seconds}S`;
+    timer.classList.toggle("timer-warning", seconds <= 60);
+    const message = seconds === 0
+      ? "本题已用时 10 分钟。请尽快完成本题并提交。"
+      : seconds <= 60 ? "本题剩余不到 1 分钟。" : "";
+    if (notice.textContent !== message) notice.textContent = message;
+    if (seconds === 0) stopEvaluationTimer();
+    return seconds;
+  };
+  if (tick() > 0) evaluationTimerId = setInterval(tick, 250);
+}
+
+function readingKey() {
+  return `experiment-reading:${state.session_id}:${state.trial_order}`;
+}
+
+function needsReading() {
+  if (state.completed || state.stage !== "L1") return false;
+  const key = readingKey();
+  if (confirmedReadingKey === key) return false;
+  try {
+    return sessionStorage.getItem(key) !== "true";
+  } catch {
+    return true;
+  }
+}
+
+function renderReading() {
+  const material = materials.find((item) => String(item.id) === state.material_id);
+  const title = material.name.replace(/^材料\s*\d+[：:]\s*/, "");
+  get("readingTag").textContent = `材料 ${material.id}`;
+  get("readingTitle").textContent = title;
+  get("readingImage").src = material.image;
+  get("readingImage").alt = title;
+  get("readingTask").textContent = material.task;
+  get("readingBackground").textContent = material.background;
+  get("readingTitle").focus();
+}
 
 function showError(element, error) {
   element.textContent = error.message || "连接失败，请重试";
@@ -38,9 +108,10 @@ function restoreDraft(subject) {
 
 function returnToStart() {
   clearTimeout(draftTimer);
+  stopEvaluationTimer();
   try {
     for (const key of Object.keys(sessionStorage)) {
-      if (key.startsWith("experiment-draft:")) sessionStorage.removeItem(key);
+      if (key.startsWith("experiment-draft:") || key.startsWith("experiment-timer:")) sessionStorage.removeItem(key);
     }
   } catch {
     // A new session uses a different draft key.
@@ -61,7 +132,8 @@ function renderActions() {
   else if (state.ai_enabled) {
     button.textContent = state.pre_saved_at ? "保存终稿并进入下一阶段" : "保存初稿并请求 AI 辅助";
   } else if (state.stage === "L4") {
-    button.textContent = state.trial_order === 4 ? "保存并完成实验" : "保存并进入下一题";
+    button.textContent = state.trial_order === state.trial_count ? "提交回顾并完成实验" : "提交回顾并进入下一题";
+    get("reviewChoice").disabled = busy;
   } else button.textContent = "保存并进入下一阶段";
   for (const input of get("fieldsStack").querySelectorAll("textarea")) {
     input.readOnly = busy || waiting;
@@ -100,21 +172,12 @@ function renderMaterial() {
   image.src = material.image;
   image.alt = material.name;
   image.className = "material-preview-img";
-  get("materialFrame").replaceChildren(image);
-  const meta = get("materialMetaList");
-  meta.replaceChildren();
-  for (const [title, content] of [["任务描述", material.task], ["系统背景", material.background]]) {
-    const item = document.createElement("div");
-    item.className = "material-meta-item";
-    const label = document.createElement("div");
-    label.className = "material-meta-label";
-    label.textContent = title;
-    const value = document.createElement("div");
-    value.className = "material-meta-value";
-    value.textContent = content;
-    item.append(label, value);
-    meta.append(item);
-  }
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "image-zoom";
+  button.setAttribute("aria-label", "放大 UI 截图");
+  button.append(image);
+  get("materialFrame").replaceChildren(button);
 }
 
 function renderPrevious() {
@@ -131,7 +194,8 @@ function renderPrevious() {
     const title = document.createElement("h3");
     title.textContent = stageLabels[stage];
     section.append(title);
-    for (const field of stageConfigs[Number(stage[1]) - 1].fields) {
+    const config = stageConfigs[Number(stage[1]) - 1];
+    for (const field of [...config.fields, ...(config.legacyFields ?? [])]) {
       if (!responses[field.id]?.trim()) continue;
       const answer = document.createElement("p");
       answer.textContent = `${field.label}：${responses[field.id]}`;
@@ -142,13 +206,61 @@ function renderPrevious() {
   area.append(details);
 }
 
+function renderReviewAnswers() {
+  const area = get("previousRecordsContainer");
+  area.replaceChildren();
+  const list = document.createElement("div");
+  list.className = "review-answers";
+  for (const [stage, record] of Object.entries(state.review ?? {})) {
+    const section = document.createElement("section");
+    const heading = document.createElement("h3");
+    heading.textContent = stageLabels[stage];
+    section.append(heading);
+    const config = stageConfigs[Number(stage[1]) - 1];
+    const labels = Object.fromEntries(
+      [...config.fields, ...(config.legacyFields ?? [])].map((field) => [field.id, field.label])
+    );
+    const snapshots = record.before_ai === null
+      ? [["原始作答", record.answer]]
+      : [["AI 介入前的作答", record.before_ai], ["AI 介入后的最终作答", record.answer]];
+    for (const [label, answers] of snapshots) {
+      const title = document.createElement("h4");
+      title.textContent = label;
+      section.append(title);
+      for (const [id, value] of Object.entries(answers)) {
+        if (!value.trim()) continue;
+        const name = document.createElement("strong");
+        name.textContent = labels[id] ?? id;
+        const text = document.createElement("p");
+        text.textContent = value;
+        section.append(name, text);
+      }
+    }
+    list.append(section);
+  }
+  area.append(list);
+}
+
+function scheduleDraftSave() {
+  cacheDraft(phaseKey(state), fields);
+  get("workspaceError").textContent = "";
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(queueDraftSave, 350);
+}
+
 function renderStage() {
+  const showReading = needsReading();
+  const reviewing = state.stage === "L4";
+  if (state.completed || showReading) stopEvaluationTimer();
+  else renderEvaluationTimer();
   get("progressText").textContent = state.completed
-    ? `${state.pid} · 已完成 4/4 题`
-    : `${state.pid} · 第 ${state.trial_order}/4 题（${blockLabels[state.block]}）· ${stageLabels[state.stage]}`;
+    ? `${state.pid} · 已完成 ${state.trial_count}/${state.trial_count} 题`
+    : `${state.pid} · 第 ${state.trial_order}/${state.trial_count} 题（${blockLabels[state.block]}）· ${showReading ? "阅览材料" : stageLabels[state.stage]}`;
+  get("experimentProgress").max = state.total_steps;
   get("experimentProgress").value = state.step;
   get("startCard").hidden = true;
-  get("workspace").hidden = state.completed;
+  get("readingPage").hidden = !showReading;
+  get("workspace").hidden = state.completed || showReading;
   get("completeCard").hidden = !state.completed;
   if (state.completed) {
     for (const format of ["csv", "json"]) {
@@ -158,14 +270,31 @@ function renderStage() {
     return;
   }
 
+  if (showReading) {
+    renderReading();
+    return;
+  }
+
   const config = stageConfigs[Number(state.stage[1]) - 1];
   get("workspaceTitle").textContent = config.workspaceTitle;
   get("stagePromptBox").textContent = config.prompt;
   renderMaterial();
-  renderPrevious();
+  get("participantAiPanel").hidden = reviewing;
+  get("workspaceGrid").classList.toggle("review-grid", reviewing);
+  get("reviewChoice").hidden = !reviewing;
 
   const stack = get("fieldsStack");
   stack.replaceChildren();
+  if (reviewing) {
+    renderReviewAnswers();
+    for (const radio of get("reviewChoice").querySelectorAll("input")) {
+      radio.checked = radio.value === fields.reviewChoice;
+    }
+    get("reviewSupplement").value = fields.reviewSupplement ?? "";
+    get("reviewSupplementGroup").hidden = fields.reviewChoice !== "supplement";
+    return;
+  }
+  renderPrevious();
   for (const field of config.fields) {
     const group = document.createElement("div");
     group.className = "field-group";
@@ -177,16 +306,22 @@ function renderStage() {
     input.className = "field-textarea";
     input.id = label.htmlFor;
     input.rows = field.rows;
-    input.placeholder = field.placeholder;
+    if (field.placeholder) input.placeholder = field.placeholder;
+    group.append(label);
+    if (field.description) {
+      const description = document.createElement("div");
+      description.id = `${input.id}_description`;
+      description.className = "field-description";
+      description.textContent = field.description;
+      input.setAttribute("aria-describedby", description.id);
+      group.append(description);
+    }
     input.value = fields[field.id] ?? "";
     input.addEventListener("input", () => {
       fields[field.id] = input.value;
-      cacheDraft(phaseKey(state), fields);
-      get("workspaceError").textContent = "";
-      clearTimeout(draftTimer);
-      draftTimer = setTimeout(queueDraftSave, 350);
+      scheduleDraftSave();
     });
-    group.append(label, input);
+    group.append(input);
     stack.append(group);
   }
 }
@@ -205,7 +340,7 @@ function applyState(next) {
     renderStage();
   }
   if (!state.completed) {
-    if (changedHints) renderHints();
+    if (changedHints && state.stage !== "L4") renderHints();
     renderActions();
   }
 }
@@ -230,7 +365,18 @@ function queueDraftSave() {
 
 async function saveStage() {
   if (busy || awaitingHint()) return;
-  if (!Object.values(fields).some((value) => value.trim())) {
+  if (state.stage === "L4") {
+    if (!fields.reviewChoice) {
+      showError(get("workspaceError"), new Error("请先选择是否需要补充。"));
+      get("reviewChoice").querySelector("input").focus();
+      return;
+    }
+    if (fields.reviewChoice === "supplement" && !fields.reviewSupplement?.trim()) {
+      showError(get("workspaceError"), new Error("请填写补充或修正内容。"));
+      get("reviewSupplement").focus();
+      return;
+    }
+  } else if (!Object.values(fields).some((value) => value.trim())) {
     showError(get("workspaceError"), new Error("请先填写当前阶段的评价内容。"));
     get("fieldsStack").querySelector("textarea")?.focus();
     return;
@@ -297,6 +443,36 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
+document.querySelector("main").addEventListener("click", (event) => {
+  const button = event.target.closest(".image-zoom");
+  if (!button) return;
+  const image = button.querySelector("img");
+  get("zoomedImage").src = image.src;
+  get("zoomedImage").alt = image.alt;
+  get("imageDialog").showModal();
+});
+get("readingConfirm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!needsReading()) return;
+  confirmedReadingKey = readingKey();
+  try {
+    sessionStorage.setItem(confirmedReadingKey, "true");
+  } catch {
+    // The current page retains the confirmation in memory.
+  }
+  renderStage();
+  get("workspaceTitle").focus();
+});
+get("reviewChoice").addEventListener("change", (event) => {
+  if (event.target.name !== "reviewChoice") return;
+  fields.reviewChoice = event.target.value;
+  get("reviewSupplementGroup").hidden = fields.reviewChoice !== "supplement";
+  scheduleDraftSave();
+});
+get("reviewSupplement").addEventListener("input", (event) => {
+  fields.reviewSupplement = event.target.value;
+  scheduleDraftSave();
+});
 get("nextStageBtn").addEventListener("click", saveStage);
 const params = new URLSearchParams(location.search);
 get("participantId").value = params.get("pid") ?? "";
