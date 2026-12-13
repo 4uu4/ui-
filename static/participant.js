@@ -1,4 +1,4 @@
-import { blockLabels, stageLabels, request, sessionPath, exportPath, watchSession } from "./experiment.js";
+import { blockLabels, stageLabels, request, sessionPath, exportPath, watchSession, sentenceLines, promptSections } from "./experiment.js?v=choose-question-6";
 
 const get = (id) => document.getElementById(id);
 const form = get("startForm");
@@ -15,6 +15,56 @@ const evaluationDurationMs = 10 * 60 * 1000;
 let evaluationTimerId;
 let evaluationTimerKey;
 let evaluationDeadline;
+let sendingQuestion = false;
+let questionAttempt;
+const acknowledgedMilestones = new Set();
+const inputHints = {
+  observationArea: "请输入你观察到的界面元素或信息，以及它们的位置…",
+  visibleFeatures: "请输入对应元素的文字、颜色、大小、排列或可见状态…",
+  problemDefinition: "请输入你识别的问题及其影响的任务步骤…",
+  possibleCauses: "请输入具体界面证据，以及可能造成困难的原因…",
+  possibleUserBehavior: "请输入用户遇到问题后可能采取的行动及依据…",
+  potentialConsequences: "请输入这些行动可能带来的结果及任务影响…",
+};
+
+function pendingMilestone() {
+  if (!state) return 0;
+  if (state.completed) return state.trial_count;
+  if (!state.step || state.step % 4 !== 0) return 0;
+  const finished = state.trial_order - 1;
+  const key = `experiment-milestone:${state.session_id}:${finished}`;
+  if (acknowledgedMilestones.has(key)) return 0;
+  try { if (sessionStorage.getItem(key) === "true") return 0; } catch { /* Use memory. */ }
+  return finished;
+}
+
+function renderMilestone(finished) {
+  get("milestoneTitle").textContent = `恭喜你完成材料 ${finished}！`;
+  get("milestoneDescription").textContent = state.completed
+    ? `你已完成全部 ${state.trial_count} 份材料，作答已保存。感谢你的认真参与！`
+    : `已完成 ${finished} / ${state.trial_count} 份材料，本份材料的作答已保存。准备好后继续下一篇。`;
+  get("milestoneContinue").textContent = state.completed ? "谢谢，再会" : "继续下一篇材料";
+  get("milestoneDownloads").hidden = !state.completed;
+  for (const format of ["csv", "json"]) get(`milestone-${format}`).href = exportPath(state, format);
+  const progress = get("milestoneProgress");
+  progress.replaceChildren();
+  for (let number = 1; number <= state.trial_count; number += 1) {
+    const item = document.createElement("span");
+    item.className = number <= finished ? "milestone-step done" : "milestone-step";
+    item.textContent = `${number <= finished ? "✓ " : ""}材料 ${number}`;
+    progress.append(item);
+  }
+  const confetti = get("milestoneConfetti");
+  confetti.replaceChildren();
+  for (let index = 0; index < 28; index += 1) {
+    const piece = document.createElement("i");
+    piece.style.left = `${(index * 37) % 100}%`;
+    piece.style.background = ["#3b82f6", "#8b5cf6", "#f3b63d", "#34b399"][index % 4];
+    piece.style.animationDelay = `${(index % 7) * 0.09}s`;
+    confetti.append(piece);
+  }
+  get("milestoneTitle").focus();
+}
 
 function stopEvaluationTimer() {
   clearInterval(evaluationTimerId);
@@ -120,7 +170,8 @@ function returnToStart() {
 }
 
 function awaitingHint() {
-  return state.ai_enabled && Boolean(state.pre_saved_at) && !state.hints.length;
+  return state.ai_enabled && Boolean(state.pre_saved_at)
+    && (!state.hints.length || Boolean(state.pending_ai_request_id));
 }
 
 function renderActions() {
@@ -128,41 +179,192 @@ function renderActions() {
   const button = get("nextStageBtn");
   button.disabled = busy || waiting;
   if (busy) button.textContent = "正在保存…";
-  else if (waiting) button.textContent = "等待 AI 提示";
+  else if (waiting) button.textContent = state.pending_ai_request_id ? "等待 AI 回复" : "请先发送 AI 询问";
   else if (state.ai_enabled) {
-    button.textContent = state.pre_saved_at ? "保存终稿并进入下一阶段" : "保存初稿并请求 AI 辅助";
+    button.textContent = state.pre_saved_at ? "保存终稿并进入下一阶段" : "保存初稿，准备 AI 询问";
   } else if (state.stage === "L4") {
-    button.textContent = state.trial_order === state.trial_count ? "提交回顾并完成实验" : "提交回顾并进入下一题";
+    button.textContent = state.trial_order === state.trial_count ? "提交回顾并完成实验" : "提交回顾并完成本份材料";
     get("reviewChoice").disabled = busy;
   } else button.textContent = "保存并进入下一阶段";
   for (const input of get("fieldsStack").querySelectorAll("textarea")) {
     input.readOnly = busy || waiting;
   }
+  renderComposer();
+}
+
+function renderComposer() {
+  const composer = get("aiQuestionForm");
+  composer.hidden = !state.ai_enabled;
+  get("participantAiPanel").classList.toggle("has-ai-composer", state.ai_enabled);
+  if (!state.ai_enabled) return;
+  const choice = get("aiQuestionChoice");
+  const key = `${state.session_id}:${state.step}`;
+  if (composer.dataset.phase !== key) {
+    composer.dataset.phase = key;
+    choice.replaceChildren(new Option("请选择询问内容…", ""));
+    for (const question of state.ai_questions ?? []) choice.append(new Option(question.text, question.id));
+    get("aiQuestionInput").value = "";
+    get("aiQuestionError").textContent = "";
+    questionAttempt = undefined;
+  }
+  const question = (state.ai_questions ?? []).find(item => item.id === choice.value);
+  const pending = Boolean(state.pending_ai_request_id);
+  choice.disabled = busy || sendingQuestion || pending;
+  get("aiQuestionSend").disabled = busy || sendingQuestion || pending || !state.pre_saved_at || !question;
+  get("aiQuestionSend").textContent = sendingQuestion ? "发送中…" : "发送";
+  get("aiQuestionStatus").textContent = !state.pre_saved_at
+    ? "请先在作答区保存初稿，再发送询问。"
+    : pending ? "询问已发送，正在等待 AI 回复。" : question ? "点击发送，向 AI 请求辅助。" : "选择询问内容后点击发送。";
+}
+
+async function sendQuestion(event) {
+  event.preventDefault();
+  if (sendingQuestion || busy || state.pending_ai_request_id || !state.pre_saved_at) return;
+  const question = (state.ai_questions ?? []).find(item => item.id === get("aiQuestionChoice").value);
+  if (!question) return;
+  const key = `${state.session_id}:${state.step}:${question.id}`;
+  if (questionAttempt?.key !== key) {
+    questionAttempt = { key, id: Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-") };
+  }
+  sendingQuestion = true;
+  get("aiQuestionError").textContent = "";
+  renderComposer();
+  try {
+    clearTimeout(draftTimer);
+    queueDraftSave();
+    await draftQueue;
+    const next = await request(sessionPath(state, "ai-question"), "POST", {
+      step: state.step, question_id: question.id, request_id: questionAttempt.id,
+    });
+    questionAttempt = undefined;
+    get("aiQuestionChoice").value = "";
+    get("aiQuestionInput").value = "";
+    applyState(next);
+  } catch (error) {
+    if (error.status === 410) returnToStart();
+    else showError(get("aiQuestionError"), error);
+    if (error.status === 409) applyState(await request(sessionPath(state)).catch(() => null));
+  } finally {
+    sendingQuestion = false;
+    renderComposer();
+  }
+}
+
+function assistantMessage(number) {
+  const message = document.createElement("li");
+  message.className = "ai-chat-message";
+  const avatar = document.createElement("span");
+  avatar.className = "ai-chat-avatar";
+  avatar.setAttribute("aria-hidden", "true");
+  avatar.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="4" y="7" width="16" height="13" rx="4"/><path d="M12 3v4M2 12v4M22 12v4M9 17h6"/><circle cx="9" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1" fill="currentColor" stroke="none"/></svg>';
+  const body = document.createElement("div");
+  body.className = "ai-chat-body";
+  const speaker = document.createElement("div");
+  speaker.className = "ai-chat-speaker";
+  const name = document.createElement("span");
+  name.textContent = "AI 助理";
+  speaker.append(name);
+  if (number !== undefined) {
+    const count = document.createElement("span");
+    count.className = "ai-reading-number";
+    count.textContent = `提示 ${String(number).padStart(2, "0")}`;
+    speaker.append(count);
+  }
+  const bubble = document.createElement("div");
+  bubble.className = "ai-prompt-card ai-chat-bubble";
+  body.append(speaker, bubble);
+  message.append(avatar, body);
+  return { message, bubble };
 }
 
 function renderHints() {
   const area = get("aiContentArea");
   const heading = get("aiSectionTitle");
+  const previousScroll = area.scrollTop;
+  const previousCount = Number(area.dataset.messageCount || 0);
+  const atBottom = area.scrollHeight - area.clientHeight - area.scrollTop < 32;
   heading.textContent = state.ai_enabled ? "AI 辅助" : "独立评价";
   area.replaceChildren();
-  if (!state.ai_enabled || !state.hints.length) {
+  const questions = state.ai_requests ?? [];
+  if (!state.ai_enabled || (!state.hints.length && !questions.length)) {
     const note = document.createElement("div");
     note.className = state.ai_enabled ? "ai-status-box available" : "ai-status-box";
     if (!state.ai_enabled) note.textContent = "请独立完成当前阶段的评价。";
-    else if (awaitingHint()) note.textContent = "初稿已保存，正在等待 AI 提示。";
-    else note.textContent = "先填写当前阶段的评价，再保存初稿并请求 AI 辅助。";
-    area.append(note);
+    else if (state.pre_saved_at) note.textContent = "初稿已保存，请选择下方询问并点击发送。";
+    else note.textContent = "先填写当前阶段的评价并保存初稿，再选择下方询问发送。";
+    if (state.ai_enabled) {
+      const list = document.createElement("ol");
+      list.className = "hint-list";
+      const { message, bubble } = assistantMessage();
+      bubble.append(note);
+      list.append(message);
+      area.append(list);
+    } else area.append(note);
+    area.dataset.messageCount = "0";
+    area.scrollTop = 0;
     return;
   }
   const hints = document.createElement("ol");
   hints.className = "hint-list";
-  for (const hint of state.hints) {
-    const card = document.createElement("li");
-    card.className = "ai-prompt-card";
-    card.textContent = hint.response_text;
-    hints.append(card);
+  function appendHint(hint) {
+    const index = state.hints.indexOf(hint);
+    const { message, bubble: card } = assistantMessage(index + 1);
+    const header = document.createElement("header");
+    header.className = "ai-reading-header";
+    if (hint.method_name) {
+      const title = document.createElement("h3");
+      title.className = "ai-reading-title";
+      title.textContent = hint.method_name;
+      header.append(title);
+    }
+    if (header.childElementCount) card.append(header);
+    const parts = hint.method_name
+      ? promptSections(hint) : { method: "", application: hint.response_text };
+    for (const [kind, label, text] of [
+      ["method", "通用方法", parts.method],
+      ["application", hint.method_name ? "当前任务" : "辅助提示", parts.application],
+    ]) {
+      if (!text) continue;
+      const section = document.createElement("section");
+      section.className = `ai-reading-section ai-reading-${kind}`;
+      const heading = document.createElement("h4");
+      heading.className = "ai-reading-label";
+      heading.textContent = label;
+      const content = document.createElement("p");
+      content.className = "ai-reading-text";
+      content.textContent = sentenceLines(text);
+      section.append(heading, content);
+      card.append(section);
+    }
+    hints.append(message);
+  }
+  const requestIds = new Set(questions.map(question => question.id));
+  for (const hint of state.hints) if (!requestIds.has(hint.ai_request_id)) appendHint(hint);
+  for (const question of questions) {
+    const { message, bubble } = assistantMessage();
+    message.classList.add("ai-chat-user");
+    message.querySelector(".ai-chat-avatar").textContent = "我";
+    message.querySelector(".ai-chat-speaker span").textContent = "我";
+    const content = document.createElement("p");
+    content.className = "ai-user-question";
+    content.textContent = sentenceLines(question.question_text);
+    bubble.append(content);
+    hints.append(message);
+    for (const hint of state.hints) if (hint.ai_request_id === question.id) appendHint(hint);
+  }
+  if (state.pending_ai_request_id) {
+    const { message, bubble } = assistantMessage();
+    const note = document.createElement("p");
+    note.className = "ai-waiting-note";
+    note.textContent = "询问已发送，正在等待 AI 回复…";
+    bubble.append(note);
+    hints.append(message);
   }
   area.append(hints);
+  const messageCount = state.hints.length + questions.length;
+  area.dataset.messageCount = String(messageCount);
+  area.scrollTop = messageCount > previousCount && atBottom
+    ? area.scrollHeight : previousScroll;
 }
 
 function renderMaterial() {
@@ -249,19 +451,27 @@ function scheduleDraftSave() {
 }
 
 function renderStage() {
-  const showReading = needsReading();
+  const milestone = pendingMilestone();
+  const showReading = !milestone && needsReading();
   const reviewing = state.stage === "L4";
-  if (state.completed || showReading) stopEvaluationTimer();
+  if (state.completed || showReading || milestone) stopEvaluationTimer();
   else renderEvaluationTimer();
-  get("progressText").textContent = state.completed
+  get("progressText").textContent = milestone
+    ? `${state.pid} · 已完成 ${milestone}/${state.trial_count} 份材料`
+    : state.completed
     ? `${state.pid} · 已完成 ${state.trial_count}/${state.trial_count} 题`
     : `${state.pid} · 第 ${state.trial_order}/${state.trial_count} 题（${blockLabels[state.block]}）· ${showReading ? "阅览材料" : stageLabels[state.stage]}`;
   get("experimentProgress").max = state.total_steps;
   get("experimentProgress").value = state.step;
   get("startCard").hidden = true;
   get("readingPage").hidden = !showReading;
-  get("workspace").hidden = state.completed || showReading;
-  get("completeCard").hidden = !state.completed;
+  get("workspace").hidden = state.completed || showReading || Boolean(milestone);
+  get("completeCard").hidden = !state.completed || Boolean(milestone);
+  get("milestonePage").hidden = !milestone;
+  if (milestone) {
+    renderMilestone(milestone);
+    return;
+  }
   if (state.completed) {
     for (const format of ["csv", "json"]) {
       get(`download-${format}`).href = exportPath(state, format);
@@ -277,7 +487,7 @@ function renderStage() {
 
   const config = stageConfigs[Number(state.stage[1]) - 1];
   get("workspaceTitle").textContent = config.workspaceTitle;
-  get("stagePromptBox").textContent = config.prompt;
+  get("stagePromptBox").textContent = sentenceLines(config.prompt);
   renderMaterial();
   get("participantAiPanel").hidden = reviewing;
   get("workspaceGrid").classList.toggle("review-grid", reviewing);
@@ -306,13 +516,13 @@ function renderStage() {
     input.className = "field-textarea";
     input.id = label.htmlFor;
     input.rows = field.rows;
-    if (field.placeholder) input.placeholder = field.placeholder;
+    input.placeholder = field.placeholder || inputHints[field.id] || "请输入本题的作答内容…";
     group.append(label);
     if (field.description) {
       const description = document.createElement("div");
       description.id = `${input.id}_description`;
       description.className = "field-description";
-      description.textContent = field.description;
+      description.textContent = sentenceLines(field.description);
       input.setAttribute("aria-describedby", description.id);
       group.append(description);
     }
@@ -330,7 +540,8 @@ function applyState(next) {
   if (!next || (state && next.revision < state.revision)) return;
   const changedStage = !state || next.step !== state.step;
   const changedPhase = changedStage || phaseKey(next) !== phaseKey(state);
-  const changedHints = changedPhase || next.ai_enabled !== state.ai_enabled || next.hints.length !== state.hints.length;
+  const changedHints = changedPhase || next.ai_enabled !== state.ai_enabled || next.hints.length !== state.hints.length
+    || JSON.stringify(next.ai_requests ?? []) !== JSON.stringify(state?.ai_requests ?? []);
   state = next;
   if (changedPhase) {
     clearTimeout(draftTimer);
@@ -395,7 +606,7 @@ async function saveStage() {
     const moved = next.step !== body.step;
     applyState(next);
     if (moved && !state.completed) {
-      get("workspaceTitle").focus();
+      get(pendingMilestone() ? "milestoneTitle" : needsReading() ? "readingTitle" : "workspaceTitle").focus();
       window.scrollTo(0, 0);
     }
   } catch (error) {
@@ -461,6 +672,7 @@ get("readingConfirm").addEventListener("submit", (event) => {
     // The current page retains the confirmation in memory.
   }
   renderStage();
+  renderActions();
   get("workspaceTitle").focus();
 });
 get("reviewChoice").addEventListener("change", (event) => {
@@ -474,6 +686,25 @@ get("reviewSupplement").addEventListener("input", (event) => {
   scheduleDraftSave();
 });
 get("nextStageBtn").addEventListener("click", saveStage);
+get("aiQuestionChoice").addEventListener("change", () => {
+  const question = (state.ai_questions ?? []).find(item => item.id === get("aiQuestionChoice").value);
+  get("aiQuestionInput").value = question?.text ?? "";
+  get("aiQuestionError").textContent = "";
+  renderComposer();
+});
+get("aiQuestionForm").addEventListener("submit", sendQuestion);
+get("milestoneContinue").addEventListener("click", () => {
+  if (state.completed) { returnToStart(); return; }
+  const finished = pendingMilestone();
+  if (!finished) return;
+  const key = `experiment-milestone:${state.session_id}:${finished}`;
+  acknowledgedMilestones.add(key);
+  try { sessionStorage.setItem(key, "true"); } catch { /* Use memory. */ }
+  renderStage();
+  renderHints();
+  renderActions();
+  window.scrollTo(0, 0);
+});
 const params = new URLSearchParams(location.search);
 get("participantId").value = params.get("pid") ?? "";
 get("experimentGroup").value = params.get("group") ?? "";

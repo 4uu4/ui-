@@ -417,7 +417,8 @@ input {
 
 .stage-prompt-box {
   white-space: pre-line;
-  font-size: 13.5px;
+  font-size: 14px;
+  line-height: 1.9;
   color: var(--text-secondary);
   background: var(--bg-subtle);
   border-left: 3px solid var(--lavender-500);
@@ -425,7 +426,7 @@ input {
   padding: 10px 12px;
 }
 
-.field-description { white-space: pre-line; }
+.field-description { white-space: pre-line; font-size: 14px; line-height: 1.9; color: var(--text-secondary); margin-bottom: 5px; }
 .evaluation-timer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: var(--bg-subtle); }
 .evaluation-timer time { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .evaluation-timer.timer-warning { background: #fff3db; color: #783d06; }
@@ -522,8 +523,8 @@ input {
 }
 
 .field-label {
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
   color: var(--text-primary);
 }
 
@@ -608,6 +609,67 @@ input {
 /* --------------------------------------------------------------------------
  * 右侧：AI Assistance
  * -------------------------------------------------------------------------- */
+.ai-panel {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100dvh - 32px);
+  min-height: 0;
+  background: #f4f7fc;
+}
+.ai-panel > .panel-header { flex-shrink: 0; flex-wrap: wrap; }
+.ai-scroll-note { font-size: 12px; font-weight: 500; color: #52647b; }
+#aiContentArea {
+  min-height: 0;
+  max-height: 65vh;
+  max-height: min(65dvh, 680px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #8da5c4 #edf2f7;
+  padding: 2px 8px 2px 2px;
+  -webkit-overflow-scrolling: touch;
+}
+#aiContentArea:focus-visible { outline: 2px solid #2563eb; outline-offset: 4px; border-radius: 8px; }
+.ai-panel.has-ai-composer { height: min(1050px, calc(100dvh - 32px)); }
+.has-ai-composer #aiContentArea { flex: 1 1 auto; max-height: none; }
+.ai-composer { display: grid; gap: 6px; flex: none; margin: 0; padding-top: 8px; border-top: 1px solid #cfdced; }
+.ai-composer label { font-size: 13px; font-weight: 700; color: #243c58; }
+.ai-composer select,.ai-composer textarea { width: 100%; min-width: 0; border: 1px solid #c7d5e5; border-radius: 8px; background: #fff; color: #243c58; font: inherit; font-size: 14px; padding: 9px 10px; }
+.ai-composer textarea { resize: none; line-height: 1.65; }
+.ai-composer-row { display: flex; gap: 8px; align-items: stretch; }
+.ai-composer-row textarea { flex: 1; }
+.ai-send-button { border: 0; border-radius: 9px; background: #174573; color: #fff; padding: 10px 15px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; flex: none; }
+.ai-send-button:disabled { opacity: .45; cursor: not-allowed; }
+.ai-composer-status { margin: 0; font-size: 12px; line-height: 1.6; color: #52647b; }
+.ai-composer-error { margin: 0; color: #9f1239; font-size: 13px; }
+.ai-composer-error:empty { display: none; }
+input::placeholder,textarea::placeholder { color: #7b8795; opacity: 1; }
+.ai-chat-user .ai-chat-avatar { grid-column: 2; grid-row: 1; background: #e0e9f5; color: #174573; font-size: 12px; font-weight: 700; }
+.ai-chat-message.ai-chat-user { grid-template-columns: minmax(0,1fr) 30px; }
+.ai-chat-user .ai-chat-body { grid-column: 1; grid-row: 1; }
+.ai-chat-user .ai-chat-speaker { justify-content: flex-end; }
+.ai-chat-user .ai-chat-bubble { border-radius: 14px 2px 14px 14px; background: #174573; border-color: #174573; }
+.ai-user-question { white-space: pre-line; margin: 0; font-size: 16px; line-height: 1.85; color: #fff; }
+.ai-waiting-note { margin: 0; color: #52647b; font-size: 14px; line-height: 1.8; }
+
+.milestone-page { max-width: 760px; margin: clamp(24px, 7vh, 78px) auto; }
+.milestone-card { position: relative; isolation: isolate; overflow: hidden; align-items: center; text-align: center; padding: clamp(28px,5vw,56px); gap: 20px; background: radial-gradient(ellipse at top,#eaf3ff 0%,#fff 65%); border-color: #cedded; }
+.milestone-symbol { display: grid; place-items: center; width: 88px; height: 88px; background: #e3f4ec; border: 1px solid #a9d7c3; border-radius: 50%; color: #19774f; font-size: 48px; animation: milestone-pop .6s ease-out both; }
+.milestone-title { margin: 0; font-size: clamp(25px,4vw,34px); line-height: 1.5; color: #173d69; }
+.milestone-description { margin: 0; max-width: 520px; font-size: 17px; line-height: 1.9; color: #475569; }
+.milestone-progress { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.milestone-step { padding: 7px 13px; border-radius: 999px; border: 1px solid #d6dfeb; background: #f5f7fa; color: #64748b; font-size: 14px; }
+.milestone-step.done { border-color: #b6d9c9; background: #eaf6ef; color: #206747; font-weight: 700; }
+.milestone-continue { flex: none; width: min(100%,320px); margin-top: 4px; padding: 14px 22px; font-size: 17px; }
+.milestone-downloads { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; font-size: 13px; }
+.milestone-downloads a { color: #426080; }
+.milestone-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }
+.milestone-confetti i { position: absolute; top: -20px; width: 7px; height: 13px; border-radius: 2px; opacity: 0; animation: milestone-confetti 2.5s ease-in both; }
+@keyframes milestone-pop { from { transform: scale(.55); opacity: 0; } 65% { transform: scale(1.08); opacity: 1; } to { transform: scale(1); opacity: 1; } }
+@keyframes milestone-confetti { 0% { transform: translateY(0) rotate(0); opacity: 0; } 12% { opacity: .9; } 100% { transform: translateY(600px) rotate(280deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .milestone-symbol { animation: none; }.milestone-confetti { display: none; } }
+
 .ai-status-box {
   border-radius: 12px;
   padding: 14px;
@@ -677,13 +739,43 @@ input {
 }
 
 .ai-prompt-card {
-  border: 1px solid var(--lavender-200);
-  background: var(--bg-card);
-  border-radius: 12px;
-  padding: 14px;
+  border: 1px solid #c6d3e4;
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
+  box-shadow: 0 3px 10px #172b4d08;
+  font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+}
+
+.ai-chat-message { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 8px; align-items: start; }
+.ai-chat-avatar { display: grid; place-items: center; width: 30px; height: 30px; margin-top: 1px; border-radius: 50%; background: #174573; color: #ffffff; box-shadow: 0 2px 5px #173d6920; }
+.ai-chat-avatar svg { width: 23px; height: 23px; }
+.ai-chat-body { min-width: 0; }
+.ai-chat-speaker { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 10px; margin: 0 0 8px; color: #243c58; font-size: 13px; font-weight: 700; line-height: 1.6; }
+.ai-chat-speaker .ai-reading-number { margin-left: auto; font-weight: 500; }
+.ai-chat-bubble { border-radius: 2px 14px 14px 14px; padding: 12px; gap: 12px; border-color: #d5e0ed; }
+.ai-chat-bubble .ai-reading-section { padding: 12px 11px; }
+.ai-chat-bubble .ai-status-box { padding: 4px; border: 0; background: transparent; font-size: 15px; line-height: 1.85; color: #334155; }
+
+.ai-reading-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.ai-reading-number { flex: none; font-size: 12px; font-weight: 600; color: #52647b; }
+.ai-reading-title { margin: 0; font-size: 16px; line-height: 1.6; font-weight: 700; color: #172b4d; }
+.ai-reading-section { padding: 15px 16px; border-radius: 0 9px 9px 0; }
+.ai-reading-label { margin: 0 0 9px; font-size: 13px; line-height: 1.6; font-weight: 700; letter-spacing: .04em; }
+.ai-reading-text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.ai-reading-method { background: #e8f1ff; border-left: 4px solid #2563eb; }
+.ai-reading-method .ai-reading-label { color: #1e40af; }
+.ai-reading-method .ai-reading-text { font-size: 21px; line-height: 1.85; font-weight: 750; color: #123f79; }
+.ai-reading-application { background: #fff8e9; border-left: 4px solid #c58b22; }
+.ai-reading-application .ai-reading-label { color: #77500a; }
+.ai-reading-application .ai-reading-text { font-size: 16px; line-height: 1.9; font-weight: 500; color: #263445; }
+@media (max-width: 480px) {
+  .ai-prompt-card { padding: 13px; gap: 12px; }
+  .ai-reading-section { padding: 13px 12px; }
+  .ai-reading-method .ai-reading-text { font-size: 20px; }
 }
 
 .ai-prompt-title {
@@ -814,7 +906,11 @@ input {
   }
   .ai-panel {
     grid-column: 1 / -1;
+    position: static;
+    max-height: none;
   }
+  .ai-panel.has-ai-composer { height: auto; }
+  .has-ai-composer #aiContentArea { flex: none; max-height: min(76dvh, 900px); }
 }
 
 @media (max-width: 760px) {
@@ -830,6 +926,7 @@ input {
   .ai-panel {
     grid-column: auto;
   }
+  #aiContentArea { max-height: 60vh; max-height: 60dvh; }
 }
 
 [hidden] { display: none !important; }
@@ -894,8 +991,8 @@ input {
 .previous-records summary { cursor: pointer; font-weight: 600; }
 .previous-records section { padding: 8px 12px; background: #f5f7fa; margin-top: 8px; border-radius: 8px; }
 .previous-records h3, .previous-records p { margin: 6px 0; }
-.hint-list { display: grid; gap: 12px; list-style-position: inside; margin: 0; padding: 0; }
-.hint-list li { white-space: pre-wrap; overflow-wrap: anywhere; }
+.hint-list { display: grid; gap: 20px; list-style: none; margin: 0; padding: 0; }
+.hint-list li { white-space: normal; overflow-wrap: anywhere; line-height: 1.9; }
 .completion-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
 .nojs { padding: 12px; }
 </style>
@@ -922,7 +1019,7 @@ input {
       <form id="startForm" class="entry-form">
         <div class="field-group">
           <label for="participantId" class="field-label">被试编号</label>
-          <input id="participantId" name="pid" placeholder="例如 P01" maxlength="64" autocomplete="off" required>
+          <input id="participantId" name="pid" placeholder="请输入被试编号，例如 P01" maxlength="64" autocomplete="off" required>
         </div>
         <div class="field-group">
           <label for="experimentGroup" class="field-label">实验组</label>
@@ -984,7 +1081,7 @@ input {
             <label><input type="radio" name="reviewChoice" value="none">我已完成回顾，暂无需要补充的内容。</label>
             <div id="reviewSupplementGroup" class="field-group" hidden>
               <label for="reviewSupplement" class="field-label">补充或修正内容</label>
-              <textarea id="reviewSupplement" class="field-textarea" rows="5"></textarea>
+              <textarea id="reviewSupplement" class="field-textarea" rows="5" placeholder="请输入需要补充或修正的内容…"></textarea>
             </div>
           </fieldset>
           <div class="workspace-footer">
@@ -994,11 +1091,39 @@ input {
         </section>
 
         <section id="participantAiPanel" class="panel-card ai-panel" aria-labelledby="aiSectionTitle">
-          <div class="panel-header"><h2 id="aiSectionTitle" class="panel-title"></h2></div>
-          <div id="aiContentArea" aria-live="polite"></div>
+          <div class="panel-header">
+            <h2 id="aiSectionTitle" class="panel-title"></h2>
+            <span class="ai-scroll-note" aria-hidden="true">区内上下滚动</span>
+          </div>
+          <div id="aiContentArea" role="region" aria-label="AI 辅助回答，可独立上下滚动" tabindex="0" aria-live="polite"></div>
+          <form id="aiQuestionForm" class="ai-composer" hidden>
+            <label for="aiQuestionChoice">向 AI 提问</label>
+            <select id="aiQuestionChoice" aria-label="选择询问内容"><option value="">请选择询问内容…</option></select>
+            <div class="ai-composer-row">
+              <textarea id="aiQuestionInput" rows="2" readonly placeholder="请先选择上方的询问…" aria-label="发送给 AI 的消息"></textarea>
+              <button id="aiQuestionSend" class="ai-send-button" type="submit" disabled>发送</button>
+            </div>
+            <p id="aiQuestionStatus" class="ai-composer-status" role="status"></p>
+            <p id="aiQuestionError" class="ai-composer-error" role="alert"></p>
+          </form>
         </section>
       </div>
     </div>
+
+    <section id="milestonePage" class="milestone-page" aria-labelledby="milestoneTitle" hidden>
+      <div class="panel-card milestone-card">
+        <div id="milestoneConfetti" class="milestone-confetti" aria-hidden="true"></div>
+        <div class="milestone-symbol" aria-hidden="true">✓</div>
+        <h2 id="milestoneTitle" class="milestone-title" tabindex="-1"></h2>
+        <p id="milestoneDescription" class="milestone-description"></p>
+        <div id="milestoneProgress" class="milestone-progress" aria-label="材料完成进度"></div>
+        <button id="milestoneContinue" type="button" class="btn-primary-dark milestone-continue">继续下一篇材料</button>
+        <div id="milestoneDownloads" class="milestone-downloads" hidden>
+          <a id="milestone-csv">下载作答记录 CSV</a>
+          <a id="milestone-json">下载作答记录 JSON</a>
+        </div>
+      </div>
+    </section>
 
     <section id="completeCard" class="panel-card entry-card" hidden>
       <h2 id="completeTitle" tabindex="-1">实验已完成</h2>
@@ -1103,6 +1228,6 @@ window.EXPERIMENT_STAGES =
     }
   ];
 </script>
-<script type="module" src="/static/participant.js"></script>
+<script type="module" src="/static/participant.js?v=choose-question-6"></script>
 </body>
 </html>

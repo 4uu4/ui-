@@ -8,6 +8,19 @@ export const blockLabels = {
 
 export const stageLabels = { L1: "01 感知", L2: "02 理解", L3: "03 预测", L4: "04 综合回顾与补充" };
 
+export function sentenceLines(text) {
+  return String(text ?? "").trim().replace(/([。！？；])([”’」』）】]*)\s*(?=\S)/g, "$1$2\n");
+}
+
+export function promptSections(script) {
+  const text = String(script.response_text ?? "").trim();
+  const sentences = text.match(/[^。！？]+[。！？]?/g) ?? [];
+  // Expert-review prompts end with the application to the current material.
+  // Keep the original response unchanged for sending and historical records.
+  if (!script.method_name || sentences.length < 2) return { method: text, application: "" };
+  return { method: sentences.slice(0, -1).join(""), application: sentences.at(-1) };
+}
+
 export async function request(url, method = "GET", body) {
   const response = await fetch(url, {
     method,

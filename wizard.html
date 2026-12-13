@@ -18,16 +18,32 @@
   .draft-label{font-size:12px;font-weight:700;color:#475569;margin-bottom:4px}
   .draft-value{white-space:pre-wrap;overflow-wrap:anywhere;color:#1e293b}
   .draft-value mark{background:#bbf7d0;color:#14532d;border-radius:2px;padding:0 1px}
+  .question-reference{margin:12px 0;padding:12px 14px;background:#edf5ff;border:1px solid #c7ddf6;border-left:3px solid #3b82f6;border-radius:8px;color:#23466e;font-size:14px;line-height:1.8}
+  .question-reference strong{font-size:12px}
+  .question-reference p{margin:5px 0 0;white-space:pre-line;overflow-wrap:anywhere}
+  .question-reference.answered{background:#f6f8fb;border-color:#dce4ed;color:#52647b}
   .muted{color:#64748b;white-space:pre-wrap}
-  .target{margin-bottom:12px}
-  .script-card{position:relative;border:1px solid #d8deea;border-radius:10px;background:#fff;padding:12px;margin:9px 0 12px 27px;box-shadow:0 1px 2px #0f172a0a}
-  .lamp{position:absolute;left:-27px;top:12px;font-size:17px;line-height:22px}
-  .trigger{font-size:12px;color:#64748b;margin-bottom:7px}
-  .response-label{font-size:12px;font-weight:700;color:#334155;margin-bottom:3px}
-  .response-text{white-space:pre-wrap;line-height:1.55;margin-bottom:10px}
-  .hit-words{font-size:12px;color:#15803d;margin:0 0 9px}
-  .no-hits{font-size:12px;color:#64748b;margin:0 0 9px}
-  .send-button{border:0;border-radius:7px;padding:8px 12px;color:white;background:#15803d;font-weight:750;cursor:pointer}
+  .target{margin-bottom:16px;font-size:14px;line-height:1.7}
+  .script-card{border:1px solid #d8deea;border-radius:12px;background:#fff;padding:18px;margin:0 0 18px;box-shadow:0 2px 6px #0f172a08;overflow-wrap:anywhere}
+  .script-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+  .script-code{font-size:12px;letter-spacing:.04em;color:#64748b;margin-bottom:4px}
+  .script-title{font-size:18px;line-height:1.5;font-weight:750;color:#142b45;margin:0}
+  .lamp{font-size:17px;line-height:24px;flex:none}
+  .trigger{font-size:13px;line-height:1.8;color:#64748b;margin-bottom:14px;white-space:pre-line}
+  .response-label{font-size:12px;line-height:1.5;font-weight:700;color:#475569;margin:0 0 7px}
+  .response-text{line-height:1.85}
+  .prompt-section p{white-space:pre-line;margin:0}
+  .method-section{background:#eff6ff;border-left:3px solid #3b82f6;border-radius:0 8px 8px 0;padding:12px 14px}
+  .method-section .response-label{color:#1e40af}
+  .method-text{font-size:17px;font-weight:650;color:#1d4ed8}
+  .application-section{margin-top:14px;padding:13px 0 0;border-top:1px solid #e2e8f0}
+  .application-text{font-size:16px;color:#1e293b}
+  .fallback-card .method-section{background:#f5f3ff;border-left-color:#8b5cf6}
+  .fallback-card .method-text,.fallback-card .response-label{color:#6d28d9}
+  .script-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:13px;border-top:1px solid #edf0f5}
+  .hit-words{font-size:12px;line-height:1.6;color:#15803d}
+  .no-hits{font-size:12px;line-height:1.6;color:#64748b}
+  .send-button{border:0;border-radius:8px;min-height:44px;padding:10px 16px;color:white;background:#15803d;font:inherit;font-weight:750;cursor:pointer;margin-left:auto}
   .send-button:hover{background:#166534}
   .send-button.fallback-button{background:#7c3aed}
   .send-button.fallback-button:hover{background:#6d28d9}
@@ -35,6 +51,7 @@
   .non-intervention{border:1px solid #e2e8f0;border-radius:8px;background:#f1f5f9;color:#64748b;padding:12px;margin:10px 0}
   .section-note{font-size:12px;color:#64748b;margin:-8px 0 10px}
   @media(max-width:800px){.layout{grid-template-columns:1fr}}
+  @media(max-width:480px){body{margin:12px}h1{font-size:22px;line-height:1.45}.layout{gap:14px}.box{padding:14px}.script-card{padding:14px}.method-section{padding:11px 12px}.script-title{font-size:17px}.export-links div{flex-wrap:wrap}}
   .person-select[aria-pressed="true"]{color:#0f766e;text-decoration:underline;text-underline-offset:4px}
   .send-button:disabled{opacity:.6;cursor:wait}
   .export-links{display:flex;flex-wrap:wrap;gap:8px 16px}
@@ -77,5 +94,5 @@
     </section>
   </section>
 </div>
-<script type="module" src="/static/wizard.js"></script>
+<script type="module" src="/static/wizard.js?v=multi-reply-7"></script>
 </html>

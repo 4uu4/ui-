@@ -1,4 +1,4 @@
-import { blockLabels, stageLabels, request, sessionPath, exportPath, watchSession } from "./experiment.js";
+import { blockLabels, stageLabels, request, sessionPath, exportPath, watchSession, sentenceLines, promptSections } from "./experiment.js?v=multi-reply-7";
 
 const get = (id) => document.getElementById(id);
 const users = new Map();
@@ -50,6 +50,10 @@ function highlightDraft(content, text, materialId) {
   content.append(text.slice(cursor));
 }
 
+function replyQuestionId(user) {
+  return user.pending_ai_request_id ?? user.ai_requests?.at(-1)?.id ?? null;
+}
+
 function renderPeople() {
   const people = get("people");
   people.replaceChildren();
@@ -72,10 +76,11 @@ function renderPeople() {
     head.append(button);
     if (user.ai_enabled) {
       const badge = document.createElement("span");
-      badge.className = user.pre_saved_at && !user.hints.length ? "hint-badge" : "submit-time";
+      badge.className = user.pending_ai_request_id ? "hint-badge" : "submit-time";
       if (!user.pre_saved_at) badge.textContent = "未提交 pre_ai 初稿";
-      else if (user.hints.length) badge.textContent = `已提交初稿 · 已发送 ${user.hints.length} 条提示`;
-      else badge.textContent = "已提交初稿，待主试发送 AI 提示";
+      else if (user.pending_ai_request_id) badge.textContent = "被试已发送询问，等待回复";
+      else if (user.hints.length) badge.textContent = `已回复 ${user.hints.length} 条提示 · 可继续补充`;
+      else badge.textContent = "已提交初稿，等待被试发送询问";
       head.append(badge);
     } else if (!user.completed) {
       const badge = document.createElement("span");
@@ -105,6 +110,16 @@ function renderPeople() {
         grid.append(card);
       }
       row.append(grid);
+      for (const question of user.ai_requests ?? []) {
+        const requestCard = document.createElement("div");
+        requestCard.className = `question-reference${question.answered ? " answered" : ""}`;
+        const label = document.createElement("strong");
+        label.textContent = question.answered ? "被试询问 · 已回复" : "被试询问 · 待回复";
+        const content = document.createElement("p");
+        content.textContent = question.question_text;
+        requestCard.append(label, content);
+        row.append(requestCard);
+      }
     }
     people.append(row);
   }
@@ -121,6 +136,7 @@ async function sendHint(script, user, key) {
       step: user.step,
       script_id: script.script_id,
       request_id: id,
+      ai_request_id: replyQuestionId(user),
     });
     updateUser(updated);
   } catch (error) {
@@ -135,7 +151,20 @@ async function sendHint(script, user, key) {
 
 function makeScriptCard(script, user, isFallback) {
   const card = document.createElement("article");
-  card.className = "script-card";
+  card.className = `script-card${isFallback ? " fallback-card" : ""}`;
+  const heading = document.createElement("header");
+  heading.className = "script-heading";
+  const titleGroup = document.createElement("div");
+  const code = document.createElement("div");
+  code.className = "script-code";
+  code.textContent = script.script_id;
+  const title = document.createElement("h3");
+  title.className = "script-title";
+  title.textContent = script.method_name || (isFallback ? "通用备用提示" : "材料专属提示");
+  titleGroup.append(code, title);
+  heading.append(titleGroup);
+  const footer = document.createElement("div");
+  footer.className = "script-footer";
   if (!isFallback) {
     const text = Object.values(user.fields).join("\n").toLocaleLowerCase();
     const hits = scriptKeywords(script).filter((term) => text.includes(term.toLocaleLowerCase()));
@@ -146,14 +175,31 @@ function makeScriptCard(script, user, isFallback) {
     const match = document.createElement("div");
     match.className = hits.length ? "hit-words" : "no-hits";
     match.textContent = hits.length ? `命中词：${hits.join("、")}` : "尚未命中关键词";
-    card.append(lamp, match);
+    heading.append(lamp);
+    footer.append(match);
   }
   const trigger = document.createElement("div");
   trigger.className = "trigger";
-  trigger.textContent = `触发条件：${script.trigger_condition || "通用提示"}`;
+  trigger.textContent = sentenceLines(`触发条件：${script.trigger_condition || "通用提示"}`);
   const response = document.createElement("div");
   response.className = "response-text";
-  response.textContent = script.response_text;
+  const sections = promptSections(script);
+  for (const [key, label, text] of [
+    ["method", isFallback ? "通用提示" : "通用方法", sections.method],
+    ["application", "当前材料应用", sections.application],
+  ]) {
+    if (!text) continue;
+    const section = document.createElement("section");
+    section.className = `prompt-section ${key}-section`;
+    const name = document.createElement("h4");
+    name.className = "response-label";
+    name.textContent = label;
+    const content = document.createElement("p");
+    content.className = `${key}-text`;
+    content.textContent = sentenceLines(text);
+    section.append(name, content);
+    response.append(section);
+  }
   const button = document.createElement("button");
   const count = user.hints.filter((hint) => hint.script_id === script.script_id).length;
   const key = JSON.stringify([user.session_id, user.step, script.script_id]);
@@ -162,7 +208,8 @@ function makeScriptCard(script, user, isFallback) {
   button.disabled = pending.has(key);
   button.textContent = button.disabled ? "正在发送…" : count ? `再次发送（已发 ${count} 次）` : "发送给被试";
   button.onclick = () => sendHint(script, user, key);
-  card.append(trigger, response, button);
+  footer.append(button);
+  card.append(heading, trigger, response, footer);
   return card;
 }
 
@@ -183,6 +230,7 @@ function renderScripts() {
     note = `当前为${blockLabels[user.block]}独立评价阶段，不发送 WoZ。`;
   } else if (!user.ai_enabled) note = "当前为独立评价阶段，不发送 WoZ。";
   else if (!user.pre_saved_at) note = "等待被试提交初稿后再发送 WoZ 提示。";
+  else if (!replyQuestionId(user)) note = "等待被试在 AI 对话框发送询问。";
   if (note) {
     const message = document.createElement("div");
     message.className = "non-intervention";
@@ -194,6 +242,17 @@ function renderScripts() {
   const items = (conf.scripts ?? []).filter((script) =>
     script.is_active !== false && String(script.material_id) === user.material_id &&
     script.stage === user.stage && script.group === user.group);
+  const question = (user.ai_requests ?? []).find(item => item.id === replyQuestionId(user));
+  if (question) {
+    const reference = document.createElement("div");
+    reference.className = "question-reference";
+    const title = document.createElement("strong");
+    title.textContent = question.answered ? "本次询问（可继续发送提示）" : "本次待回复的询问";
+    const text = document.createElement("p");
+    text.textContent = question.question_text;
+    reference.append(title, text);
+    scripts.append(reference);
+  }
   for (const script of items) scripts.append(makeScriptCard(script, user, false));
   for (const script of conf.fallback_scripts ?? []) fallback.append(makeScriptCard(script, user, true));
   get("fallbackSection").hidden = !fallback.childElementCount;

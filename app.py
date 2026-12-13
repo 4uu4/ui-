@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 ROOT = Path(__file__).resolve().parent
 MATERIALS = json.loads((ROOT / "materials.json").read_text(encoding="utf-8"))
 WOZ = json.loads((ROOT / "woz_scripts.json").read_text(encoding="utf-8"))
+WOZ_BY_ID = {script["script_id"]: script for script in WOZ["scripts"]}
 DB = Path(os.environ.get("DB_PATH", ROOT / "experiment_logs.db"))
 DB.parent.mkdir(parents=True, exist_ok=True)
 
@@ -30,6 +31,11 @@ BLOCKS_BY_TRIAL_COUNT = {1: ("mid_test_1",), len(CURRENT_BLOCKS): CURRENT_BLOCKS
 STAGES = tuple(STAGE_LABELS)
 TOTAL_STEPS = len(BLOCKS) * len(STAGES)
 AI_STAGES = {"G1": "L1", "G2": "L2", "G3": "L3"}
+AI_QUESTION_TEXT = "请帮助我学习ui评价相关内容并检查截图中是否还有遗漏的元素或可见特征。"
+AI_QUESTIONS = {
+    stage: [{"id": f"{stage}-method", "text": AI_QUESTION_TEXT}]
+    for stage in ("L1", "L2", "L3")
+}
 STAGE_FIELDS = {
     "L1": {"observationArea": "观察区域", "visibleFeatures": "可见特征", "interfaceEvidence": "界面证据"},
     "L2": {"interfaceCues": "界面线索", "problemDefinition": "问题定义",
@@ -50,6 +56,9 @@ EXPORT_LABELS = {
     "post_ai_final": "终稿作答",
     "woz_script_ids": "提示词编号",
     "woz_texts": "提示词内容",
+    "ai_questions": "被试询问内容",
+    "ai_question_times": "询问发送时间",
+    "ai_question_status": "询问回复状态",
     "pre_saved_at": "初稿保存时间",
     "final_saved_at": "终稿保存时间",
     "review_no_supplement": "主动选择无需补充",
@@ -96,6 +105,17 @@ with closing(connect()) as db:
             UNIQUE (participant_id, request_id),
             FOREIGN KEY (participant_id, step) REFERENCES experiment_answers(participant_id, step)
         );
+        CREATE TABLE IF NOT EXISTS experiment_ai_requests (
+            id INTEGER PRIMARY KEY,
+            participant_id TEXT NOT NULL,
+            step INTEGER NOT NULL,
+            request_id TEXT NOT NULL,
+            question_id TEXT NOT NULL,
+            question_text TEXT NOT NULL,
+            sent_at TEXT NOT NULL,
+            UNIQUE (participant_id, request_id),
+            FOREIGN KEY (participant_id, step) REFERENCES experiment_answers(participant_id, step)
+        );
     """)
     with db:
         db.execute("BEGIN IMMEDIATE")
@@ -107,6 +127,9 @@ with closing(connect()) as db:
         answer_columns = {column["name"] for column in db.execute("PRAGMA table_info(experiment_answers)")}
         if "review_started_at" not in answer_columns:
             db.execute("ALTER TABLE experiment_answers ADD COLUMN review_started_at TEXT")
+        hint_columns = {column["name"] for column in db.execute("PRAGMA table_info(experiment_hints)")}
+        if "ai_request_id" not in hint_columns:
+            db.execute("ALTER TABLE experiment_hints ADD COLUMN ai_request_id INTEGER REFERENCES experiment_ai_requests(id)")
         db.execute("""
             CREATE UNIQUE INDEX IF NOT EXISTS experiment_sessions_pid_group
             ON experiment_sessions(pid, group_id)
@@ -137,6 +160,13 @@ class DraftRequest(StageRequest):
 class HintRequest(BaseModel):
     step: int = Field(ge=0, lt=TOTAL_STEPS)
     script_id: str
+    request_id: str = Field(min_length=1, max_length=80)
+    ai_request_id: int | None = Field(default=None, ge=1)
+
+
+class AIQuestionRequest(BaseModel):
+    step: int = Field(ge=0, lt=TOTAL_STEPS)
+    question_id: str = Field(min_length=1, max_length=40)
     request_id: str = Field(min_length=1, max_length=80)
 
 
@@ -177,9 +207,25 @@ def answer_row(db, pid, step):
 
 
 def hints_for(db, pid, step):
-    return [dict(row) for row in db.execute(
-        """SELECT id, script_id, response_text FROM experiment_hints
+    hints = [dict(row) for row in db.execute(
+        """SELECT id, script_id, response_text, ai_request_id FROM experiment_hints
            WHERE participant_id = ? AND step = ? ORDER BY id""", (pid, step),
+    )]
+    for hint in hints:
+        script = WOZ_BY_ID.get(hint["script_id"])
+        # Add presentation metadata only to the matching revision. Historical
+        # hints retain their saved wording and are never relabeled as new ones.
+        if script and script["response_text"] == hint["response_text"] and script.get("method_name"):
+            hint["method_name"] = script["method_name"]
+    return hints
+
+
+def ai_requests_for(db, pid, step):
+    return [dict(row) for row in db.execute(
+        """SELECT q.id, q.question_id, q.question_text, q.sent_at,
+                  EXISTS (SELECT 1 FROM experiment_hints h WHERE h.ai_request_id = q.id) AS answered
+           FROM experiment_ai_requests q WHERE q.participant_id = ? AND q.step = ? ORDER BY q.id""",
+        (pid, step),
     )]
 
 
@@ -190,6 +236,7 @@ def session_state(db, row):
     complete = step == total_steps
     block, trial_order, material_id, stage = stage_position(min(step, total_steps - 1), order)
     answer = answer_row(db, session_id, step)
+    questions = ai_requests_for(db, session_id, step)
     state = {
         "pid": row["pid"], "session_id": session_id, "group": row["group_id"],
         "block": block, "trial_order": trial_order, "trial_count": len(order), "total_steps": total_steps,
@@ -200,6 +247,9 @@ def session_state(db, row):
         "pre_ai_draft": json.loads(answer["pre_ai_draft"]) if answer and answer["pre_saved_at"] else None,
         "pre_saved_at": answer["pre_saved_at"] if answer else None,
         "hints": hints_for(db, session_id, step) if answer else [],
+        "ai_questions": AI_QUESTIONS.get(stage, []) if not complete and allows_ai(row["group_id"], block, stage) else [],
+        "ai_requests": questions,
+        "pending_ai_request_id": next((item["id"] for item in questions if not item["answered"]), None),
     }
     return state
 
@@ -293,6 +343,7 @@ def save_fields(db, row, request, action):
             raise HTTPException(409, "当前阶段无法再次提交初稿")
         if action == "final" and ai_enabled and (
             not pre_submitted or not hints_for(db, session_id, request.step)
+            or any(not item["answered"] for item in ai_requests_for(db, session_id, request.step))
         ):
             raise HTTPException(409, "请先提交初稿并等待 AI 提示")
 
@@ -387,6 +438,7 @@ async def reset_sessions():
         db.execute("BEGIN IMMEDIATE")
         session_ids = [row["participant_id"] for row in db.execute("SELECT participant_id FROM experiment_sessions")]
         db.execute("DELETE FROM experiment_hints")
+        db.execute("DELETE FROM experiment_ai_requests")
         db.execute("DELETE FROM experiment_answers")
         db.execute("DELETE FROM experiment_sessions")
     reset = {"event": "experiment_reset", "session_ids": session_ids}
@@ -439,6 +491,13 @@ async def send_hint(pid: str, request: HintRequest, group: Group | None = None, 
             return state
         if request.step != row["step"] or not state["ai_enabled"] or not state["pre_saved_at"]:
             raise HTTPException(409, "仅在该组开放 AI 的中测阶段提交初稿后才能发送 WoZ 提示")
+        reply_question = state["pending_ai_request_id"] or (
+            state["ai_requests"][-1]["id"] if state["ai_requests"] else None
+        )
+        if reply_question is None:
+            raise HTTPException(409, "请等待被试选择并发送询问后再回复")
+        if request.ai_request_id is not None and request.ai_request_id != reply_question:
+            raise HTTPException(409, "待回复的询问已更新，请刷新后再发送")
         eligible = [script for script in WOZ["scripts"]
                     if script.get("is_active", True) and str(script["material_id"]) == state["material_id"]
                     and script["stage"] == state["stage"] and script["group"] == state["group"]]
@@ -449,9 +508,9 @@ async def send_hint(pid: str, request: HintRequest, group: Group | None = None, 
         if existing:
             raise HTTPException(409, "该发送请求已用于另一条提示")
         db.execute(
-            """INSERT INTO experiment_hints(participant_id, step, request_id, script_id, response_text)
-               VALUES (?, ?, ?, ?, ?)""",
-            (session_id, request.step, request.request_id, script["script_id"], script["response_text"]),
+            """INSERT INTO experiment_hints(participant_id, step, request_id, script_id, response_text, ai_request_id)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (session_id, request.step, request.request_id, script["script_id"], script["response_text"], reply_question),
         )
         advance_revision(db, session_id)
         row = session_row(db, pid, row["group_id"])
@@ -459,6 +518,40 @@ async def send_hint(pid: str, request: HintRequest, group: Group | None = None, 
         participant = participant_state(db, row, state)
     await publish(state, participant)
     return state
+
+
+@app.post("/api/sessions/{pid}/ai-question")
+async def ask_ai(pid: str, request: AIQuestionRequest, group: Group | None = None, session_id: str | None = None):
+    with closing(connect()) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        row = session_row(db, pid, group, session_id)
+        current = session_state(db, row)
+        existing = db.execute(
+            "SELECT step, question_id FROM experiment_ai_requests WHERE participant_id = ? AND request_id = ?",
+            (row["participant_id"], request.request_id),
+        ).fetchone()
+        if existing:
+            if (existing["step"], existing["question_id"]) != (request.step, request.question_id):
+                raise HTTPException(409, "该发送请求已用于另一条询问")
+            return participant_state(db, row, current)
+        if request.step != row["step"] or not current["ai_enabled"] or not current["pre_saved_at"]:
+            raise HTTPException(409, "请先在开放 AI 的中测阶段保存初稿，再发送询问")
+        if current["pending_ai_request_id"] is not None:
+            raise HTTPException(409, "当前询问正在等待回复，请勿重复发送")
+        question = next((item for item in current["ai_questions"] if item["id"] == request.question_id), None)
+        if question is None:
+            raise HTTPException(422, "发送内容已更新，请刷新页面后重试")
+        db.execute(
+            """INSERT INTO experiment_ai_requests(participant_id, step, request_id, question_id, question_text, sent_at)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (row["participant_id"], request.step, request.request_id, question["id"], question["text"], timestamp()),
+        )
+        advance_revision(db, row["participant_id"])
+        row = session_row(db, pid, row["group_id"], row["participant_id"])
+        current = session_state(db, row)
+        participant = participant_state(db, row, current)
+    await publish(current, participant)
+    return participant
 
 
 @app.websocket("/ws")
@@ -515,6 +608,7 @@ def export_rows(pid, group, session_id):
             session_id, step = record["participant_id"], record["step"]
             block, trial_order, material_id, stage = stage_position(step, json.loads(record["material_order"]))
             hints = hints_for(db, session_id, step)
+            questions = ai_requests_for(db, session_id, step)
             pre_answers = export_answers(record["pre_ai_draft"], stage)
             final_answers = export_answers(record["post_ai_final"], stage)
             review_choice = (final_answers or {}).get("回顾选择") if stage == "L4" else None
@@ -537,6 +631,9 @@ def export_rows(pid, group, session_id):
                 "post_ai_final": final_answers,
                 "woz_script_ids": [hint["script_id"] for hint in hints],
                 "woz_texts": [hint["response_text"] for hint in hints],
+                "ai_questions": [question["question_text"] for question in questions],
+                "ai_question_times": [question["sent_at"] for question in questions],
+                "ai_question_status": ["已回复" if question["answered"] else "待回复" for question in questions],
                 "pre_saved_at": record["pre_saved_at"], "final_saved_at": record["final_saved_at"],
                 "review_no_supplement": review_choice == "none" if review_choice else None,
                 "review_started_at": review_start,
