@@ -1,8 +1,9 @@
-import { blockLabels, stageLabels, request, sessionPath, exportPath, watchSession, sentenceLines, promptSections } from "./experiment.js?v=v4-intro-8";
+import { blockLabels, stageLabels, request, sessionPath, exportPath, watchSession, sentenceLines, promptSections } from "./experiment.js?v=sa-learning-9";
 
 const get = (id) => document.getElementById(id);
 const form = get("startForm");
 const stageConfigs = window.EXPERIMENT_STAGES;
+const learningPreview = location.pathname === "/learning";
 const materialRequest = request("/api/materials").catch(() => null);
 let materials;
 let state;
@@ -461,7 +462,7 @@ function renderStage() {
     ? `${state.pid} · 已完成 ${milestone}/${state.trial_count} 份材料`
     : state.completed
     ? `${state.pid} · 已完成 ${state.trial_count}/${state.trial_count} 题`
-    : `${state.pid} · 第 ${state.trial_order}/${state.trial_count} 题（${blockLabels[state.block]}）· ${showIntro ? "主试宣读" : showReading ? "阅览材料" : stageLabels[state.stage]}`;
+    : `${state.pid} · 第 ${state.trial_order}/${state.trial_count} 题（${blockLabels[state.block]}）· ${showIntro ? "前测前学习" : showReading ? "阅览材料" : stageLabels[state.stage]}`;
   get("experimentProgress").max = state.total_steps;
   get("experimentProgress").value = state.step;
   get("startCard").hidden = true;
@@ -672,6 +673,7 @@ document.querySelector("main").addEventListener("click", (event) => {
 });
 get("introConfirm").addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (learningPreview) { location.assign("/"); return; }
   if (!state.intro_required || get("introContinue").disabled) return;
   get("introContinue").disabled = true;
   get("introError").textContent = "";
@@ -731,4 +733,10 @@ get("milestoneContinue").addEventListener("click", () => {
 const params = new URLSearchParams(location.search);
 get("participantId").value = params.get("pid") ?? "";
 get("experimentGroup").value = params.get("group") ?? "";
-if (get("participantId").value.trim() && get("experimentGroup").value) form.requestSubmit();
+if (learningPreview) {
+  get("startCard").hidden = true;
+  get("introPage").hidden = false;
+  get("progressText").textContent = "前测前学习 · 图书馆座位预约示范";
+  get("introContinue").textContent = "前往实验启动页 →";
+  get("introTitle").focus();
+} else if (get("participantId").value.trim() && get("experimentGroup").value) form.requestSubmit();

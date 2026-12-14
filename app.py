@@ -59,7 +59,7 @@ EXPORT_LABELS = {
     "ai_questions": "被试询问内容",
     "ai_question_times": "询问发送时间",
     "ai_question_status": "询问回复状态",
-    "intro_completed_at": "主试宣读完成时间",
+    "intro_completed_at": "前测前说明或学习完成时间",
     "eligible_script_ids": "已满足资格的提示IDs",
     "woz_count": "实发提示数量",
     "operator_id": "主试ID",
@@ -358,7 +358,7 @@ def save_fields(db, row, request, action):
         raise HTTPException(409, "该实验没有这个阶段")
     block, _, _, stage = stage_position(request.step, order)
     if request.step == 0 and block == "pre_test" and not row["intro_completed_at"]:
-        raise HTTPException(409, "请先完成主试宣读，再进入前测材料")
+        raise HTTPException(409, "请先完成前测前学习，再进入前测材料")
     existing = answer_row(db, session_id, request.step)
     allowed_fields = ("reviewChoice", "reviewSupplement") if stage == "L4" else STAGE_FIELDS[stage]
     fields = {key: request.fields[key] for key in allowed_fields
@@ -783,6 +783,7 @@ def logs_csv(pid: str | None = None, group: Group | None = None, session_id: str
 
 @app.get("/")
 @app.get("/index.html", include_in_schema=False)
+@app.get("/learning", include_in_schema=False)
 def index():
     return FileResponse(ROOT / "index.html")
 

@@ -987,17 +987,58 @@ input::placeholder,textarea::placeholder { color: #7b8795; opacity: 1; }
 .intro-heading { display: flex; align-items: center; gap: 24px; justify-content: space-between; padding-bottom: 22px; border-bottom: 1px solid var(--border-light); }
 .intro-kicker { color: var(--lavender-600); font-size: 13px; font-weight: 700; letter-spacing: .08em; }
 .intro-heading h2 { margin: 8px 0; font-size: clamp(24px, 2.4vw, 32px); line-height: 1.4; }
+#introTitle:focus { outline: none; }
 .intro-heading p { color: var(--text-secondary); margin: 0; font-size: 15px; }
 .intro-badge { flex: none; background: var(--lavender-100); color: var(--lavender-600); padding: 9px 18px; border-radius: var(--radius-pill); font-weight: 700; }
-.intro-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; margin: 24px 0; }
-.intro-section { display: flex; align-items: flex-start; gap: 15px; padding: 22px; background: var(--bg-subtle); border: 1px solid var(--border-light); border-radius: var(--radius-md); }
-.intro-number { color: var(--lavender-600); font-size: 23px; line-height: 1.4; font-weight: 750; flex: none; }
-.intro-section h3 { margin: 0 0 9px; font-size: 19px; }
-.intro-section p { margin: 0; font-size: 17px; line-height: 1.95; color: var(--text-primary); }
-.intro-stages { grid-column: 1 / -1; }
-.intro-stage-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
-.intro-stage-grid strong { display: block; color: var(--lavender-600); font-size: 19px; margin-bottom: 4px; }
-.intro-check { background: var(--lavender-100); border-color: var(--lavender-200); }
+.learning-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; margin: 26px 0; align-items: start; }
+.learning-material, .learning-theory { min-width: 0; }
+.learning-section-title { margin: 0 0 12px; font-size: 21px; line-height: 1.5; }
+.learning-task { background: var(--lavender-100); border: 1px solid var(--lavender-200); border-radius: 12px; padding: 17px 19px; margin-bottom: 18px; font-size: 17px; line-height: 1.9; }
+.learning-task strong { display: block; color: #514273; margin-bottom: 5px; }
+.learning-task p, .learning-theory-intro { margin: 0; }
+.learning-theory-intro { font-size: 16px; line-height: 1.85; color: var(--text-secondary); margin-bottom: 16px; }
+.learning-demo { margin: 0; }
+.learning-demo figcaption { font-size: 14px; color: var(--text-secondary); line-height: 1.8; margin-top: 12px; }
+.library-screen { border: 1px solid #dce3e2; border-radius: 16px; overflow: hidden; background: #f6f9f8; color: #213d38; }
+.library-brand { display: flex; align-items: center; gap: 10px; background: #fff; padding: 17px 20px; border-bottom: 1px solid #e2e9e6; font-size: 19px; font-weight: 750; }
+.library-brand svg { width: 27px; height: 27px; color: #397663; flex: none; }
+.library-brand small { margin-left: auto; font-size: 12px; font-weight: 500; color: #637a73; }
+.library-body { padding: 22px; }
+.library-breadcrumb { color: #697d76; font-size: 13px; margin: 0 0 16px; }
+.library-title { font-size: 24px; line-height: 1.5; margin: 0 0 5px; }
+.library-subtitle { font-size: 14px; color: #61766e; margin: 0 0 18px; }
+.library-filters { display: grid; grid-template-columns: 1fr 1.4fr; gap: 12px; margin-bottom: 18px; }
+.library-filter { border: 1px solid #d4dfda; background: white; border-radius: 9px; padding: 12px; font-size: 15px; line-height: 1.6; }
+.library-filter span { display: block; font-size: 12px; color: #687e74; margin-bottom: 3px; }
+.library-map { border: 1px solid #d9e4de; border-radius: 12px; background: white; padding: 18px; }
+.library-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: #546a60; margin-bottom: 18px; }
+.library-legend span { display: inline-flex; gap: 5px; align-items: center; }
+.library-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.library-dot.free { background: #e3f2e9; border: 1px solid #86b69c; }
+.library-dot.taken { background: #e7ebea; border: 1px solid #bbc6c1; }
+.library-dot.selected { background: #466caa; border: 1px solid #466caa; }
+.library-window { font-size: 12px; text-align: center; color: #557482; background: #eef6fa; border-radius: 5px; padding: 5px; letter-spacing: .18em; margin-bottom: 16px; }
+.library-seats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+.library-seat { border: 1px solid #9ac4ac; border-radius: 8px; background: #eef8f1; color: #37634a; padding: 12px 3px; text-align: center; font-size: 14px; line-height: 1.7; font-weight: 700; }
+.library-seat small { display: block; font-size: 10px; font-weight: 500; }
+.library-seat.taken { border-color: #d3dcD7; background: #edf0ee; color: #718078; }
+.library-seat.selected { border: 2px solid #466caa; padding: 11px 2px; background: #eaf1ff; color: #244e8e; }
+.library-summary { display: flex; justify-content: space-between; gap: 16px; margin-top: 18px; padding: 16px 0; border-top: 1px solid #dce5df; font-size: 15px; }
+.library-summary strong { color: #244e8e; }
+.library-confirm { display: block; background: #34735a; color: white; text-align: center; font-size: 17px; font-weight: 700; border-radius: 9px; padding: 12px; }
+.library-note { font-size: 12px; line-height: 1.7; color: #60756c; margin: 10px 0 0; }
+.sa-card { background: var(--bg-subtle); border: 1px solid var(--border-light); border-radius: 12px; padding: 20px; margin-bottom: 15px; }
+.sa-card h4 { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; font-size: 21px; color: #3d3455; line-height: 1.5; }
+.sa-card h4 small { font-size: 14px; font-weight: 500; color: var(--text-secondary); }
+.sa-number { color: var(--lavender-600); font-size: 15px; }
+.sa-definition { font-size: 17px; line-height: 1.9; margin: 0 0 12px; }
+.sa-definition strong { color: #514273; }
+.sa-example { background: white; border-left: 3px solid var(--lavender-500); border-radius: 0 8px 8px 0; padding: 12px 15px; margin: 0; font-size: 16px; line-height: 1.9; }
+.sa-example strong { display: block; color: var(--lavender-600); font-size: 13px; margin-bottom: 4px; }
+.sa-boundary { color: var(--text-secondary); font-size: 14px; line-height: 1.8; margin: 10px 0 0; }
+.sa-source { font-size: 12px; line-height: 1.8; color: var(--text-secondary); margin: 2px 0 0; }
+.sa-source a { color: var(--lavender-600); }
+.learning-reminder { margin: 0 0 22px; padding: 16px 18px; background: var(--sage-100); color: #345c49; border-radius: 12px; font-size: 15px; line-height: 1.9; }
 .intro-footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-top: 22px; border-top: 1px solid var(--border-light); }
 .intro-footer p { color: var(--text-secondary); max-width: 730px; font-size: 14px; margin: 0; }
 .intro-footer button { flex: none; min-height: 52px; font-size: 17px; }
@@ -1006,8 +1047,13 @@ input::placeholder,textarea::placeholder { color: #7b8795; opacity: 1; }
   .intro-page { padding: 22px 18px; }
   .intro-heading, .intro-footer { flex-direction: column; align-items: stretch; }
   .intro-badge { align-self: flex-start; }
-  .intro-grid, .intro-stage-grid { grid-template-columns: minmax(0, 1fr); }
-  .intro-section { padding: 17px; }
+  .learning-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .library-body { padding: 16px; }
+  .library-map { padding: 12px; }
+  .library-brand { padding: 15px; }
+  .library-brand small { display: none; }
+  .library-seats { gap: 7px; }
+  .sa-card { padding: 17px; }
 }
 .workspace-footer { flex-wrap: wrap; }
 .workspace-footer .page-message { width: 100%; }
@@ -1041,7 +1087,7 @@ input::placeholder,textarea::placeholder { color: #7b8795; opacity: 1; }
     <noscript><p class="nojs">请启用 JavaScript 后重新打开实验。</p></noscript>
     <section id="startCard" class="panel-card entry-card">
       <h2>实验启动卡</h2>
-      <p class="entry-intro">你将以新手设计师的身份，在前测、中测和后测中各评估一个 UI 界面。每次请依次观察界面、分析问题并预测可能的影响，最后回顾作答，按需补充或修正。</p>
+      <p class="entry-intro">先通过一份图书馆座位预约的演示材料，学习感知、理解、预测三个层次。随后，你将在前测、中测和后测中各评估一个 UI 界面，并在每份材料结束时回顾作答。</p>
       <form id="startForm" class="entry-form">
         <div class="field-group">
           <label for="participantId" class="field-label">被试编号</label>
@@ -1057,27 +1103,75 @@ input::placeholder,textarea::placeholder { color: #7b8795; opacity: 1; }
         <div id="startError" class="page-message" role="alert"></div>
         <button id="startBtn" class="btn-primary-dark" type="submit">启动实验</button>
       </form>
+      <p><a href="/learning" class="sa-source">查看前测前学习示范</a></p>
     </section>
 
     <section id="introPage" class="panel-card intro-page" aria-labelledby="introTitle" hidden>
       <header class="intro-heading">
         <div>
-          <span class="intro-kicker">实验开始前</span>
-          <h2 id="introTitle" tabindex="-1">实验开始前 · 主试宣读页</h2>
-          <p>所有实验组一致使用｜不展示专家答案｜不额外进行练习材料</p>
+          <span class="intro-kicker">前测前学习</span>
+          <h2 id="introTitle" tabindex="-1">用一份 UI 材料，认识感知、理解与预测</h2>
+          <p>对照演示界面，阅读三个层次的含义与示例。</p>
         </div>
-        <span class="intro-badge">前测准备</span>
+        <span class="intro-badge">SA 情境意识</span>
       </header>
-      <div class="intro-grid">
-        <section class="intro-section"><span class="intro-number">01</span><div><h3>实验简介</h3><p>你好，感谢参加本次 UI 界面评价实验。<br>你将依次评价三份不同的 UI 界面材料，包含前测、中测和后测。<br>每份材料都按感知、理解、预测三个阶段完成，并在最后回顾自己的回答。</p></div></section>
-        <section class="intro-section"><span class="intro-number">02</span><div><h3>时间与输入</h3><p>每份材料尽量在 10 分钟内完成，但不会到点强制结束。<br>你可以分点简答，也可以语音输入；使用语音后，请检查识别出的文字是否准确。</p></div></section>
-        <section class="intro-section intro-stages"><span class="intro-number">03</span><div><h3>三个阶段的区别</h3><div class="intro-stage-grid"><p><strong>感知</strong>记录看到了哪些元素与客观特征。</p><p><strong>理解</strong>判断哪些特征可能影响用户完成任务，并说明依据。</p><p><strong>预测</strong>推演这些问题可能造成的用户行为与任务后果。</p></div></div></section>
-        <section class="intro-section"><span class="intro-number">04</span><div><h3>作答原则</h3><p>按照自己的真实判断回答。<br>不确定可以如实说明，不必刻意寻找缺陷；前测与后测独立完成，不使用外部 AI 或搜索资料。</p></div></section>
-        <section class="intro-section intro-check"><span class="intro-number">05</span><div><h3>理解确认</h3><p>请用自己的话简要说一说：感知、理解、预测三个阶段，分别需要输出什么？</p></div></section>
+      <div class="learning-layout">
+        <section class="learning-material" aria-labelledby="demoMaterialTitle">
+          <h3 id="demoMaterialTitle" class="learning-section-title">演示材料：图书馆座位预约</h3>
+          <div class="learning-task"><strong>用户情境与任务</strong><p>你是一名准备到图书馆自习的学生，希望预约 6 月 18 日 14:30—16:30 的靠窗座位。<br>请观察下方界面，思考它是否能支持用户辨认座位状态、核对选择并完成预约。</p></div>
+          <figure class="learning-demo">
+            <div class="library-screen" aria-label="图书馆座位预约静态演示界面">
+              <div class="library-brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 5v15M3 4c4-1 7 0 9 2 2-2 5-3 9-2v14c-4-1-7 0-9 2-2-2-5-3-9-2Z"/></svg>研习图书馆<small>座位预约服务</small></div>
+              <div class="library-body">
+                <p class="library-breadcrumb">首页 / 自习座位 / 预约座位</p>
+                <h4 class="library-title">选择你的自习座位</h4>
+                <p class="library-subtitle">二楼 · 安静自习区</p>
+                <div class="library-filters"><div class="library-filter"><span>预约日期</span>6 月 18 日</div><div class="library-filter"><span>预约时段</span>14:30—16:30</div></div>
+                <div class="library-map">
+                  <div class="library-legend"><span><i class="library-dot free" aria-hidden="true"></i>可预约</span><span><i class="library-dot taken" aria-hidden="true"></i>已占用</span><span><i class="library-dot selected" aria-hidden="true"></i>已选择</span></div>
+                  <div class="library-window">窗 边</div>
+                  <div class="library-seats">
+                    <div class="library-seat">A01<small>可预约</small></div><div class="library-seat taken">A02<small>已占用</small></div><div class="library-seat selected">A03 ✓<small>已选择</small></div><div class="library-seat">A04<small>可预约</small></div>
+                    <div class="library-seat taken">B01<small>已占用</small></div><div class="library-seat">B02<small>可预约</small></div><div class="library-seat">B03<small>可预约</small></div><div class="library-seat taken">B04<small>已占用</small></div>
+                    <div class="library-seat">C01<small>可预约</small></div><div class="library-seat taken">C02<small>已占用</small></div><div class="library-seat">C03<small>可预约</small></div><div class="library-seat">C04<small>可预约</small></div>
+                  </div>
+                </div>
+                <div class="library-summary"><span>已选座位 <strong>A03 · 靠窗</strong></span><span>共 2 小时</span></div>
+                <span class="library-confirm">确定</span>
+                <p class="library-note">请在预约开始后 15 分钟内到馆签到。</p>
+              </div>
+            </div>
+            <figcaption>本界面为独立制作的静态学习示例。请结合理论说明阅读，无需操作或填写答案。</figcaption>
+          </figure>
+        </section>
+        <section class="learning-theory" aria-labelledby="saTheoryTitle">
+          <h3 id="saTheoryTitle" class="learning-section-title">SA 情境意识的三个层次</h3>
+          <p class="learning-theory-intro">情境意识（Situation Awareness，SA）关注人如何感知当前信息、理解其含义，并预测后续状态。<br>下面将这三个层次用于 UI 评价，帮助你区分每个阶段需要输出的内容。</p>
+          <article class="sa-card">
+            <h4><span class="sa-number">01</span>感知<small>Perception · 我看到了什么？</small></h4>
+            <p class="sa-definition"><strong>理论含义：</strong>识别当前环境中的相关元素与状态。<br><strong>用于 UI 评价：</strong>记录与用户任务相关的界面元素、位置和客观特征。</p>
+            <p class="sa-example"><strong>结合演示材料的示范表达</strong>座位图中，A03 位于靠窗一排，呈蓝色并带有勾选标记。<br>页面下方有一个绿色按钮，按钮文字是“确定”。</p>
+            <p class="sa-boundary">先写可见证据，暂不判断设计好坏或推测用户行为。</p>
+          </article>
+          <article class="sa-card">
+            <h4><span class="sa-number">02</span>理解<small>Comprehension · 这些信息意味着什么？</small></h4>
+            <p class="sa-definition"><strong>理论含义：</strong>结合目标，理解已感知信息的意义与关系。<br><strong>用于 UI 评价：</strong>判断已观察的特征是否影响任务，并说明原因和依据。</p>
+            <p class="sa-example"><strong>沿用上一层记录的按钮特征</strong>用户需要完成座位预约，但按钮只写“确定”，没有明确说明是确认选座还是提交预约。<br>这可能让用户不清楚点击后的操作含义。</p>
+            <p class="sa-boundary">判断要有界面证据；也可以有依据地认为某项特征没有明显问题。</p>
+          </article>
+          <article class="sa-card">
+            <h4><span class="sa-number">03</span>预测<small>Projection · 接下来可能发生什么？</small></h4>
+            <p class="sa-definition"><strong>理论含义：</strong>根据当前理解，推测接下来可能出现的状态。<br><strong>用于 UI 评价：</strong>从已分析的问题出发，推演用户可能采取的行动及其任务影响。</p>
+            <p class="sa-example"><strong>沿用上一层的按钮含义问题</strong>由于不确定“确定”按钮的作用，用户可能先停留核对页面信息，再决定是否点击。<br>这可能增加完成预约所需的时间。</p>
+            <p class="sa-boundary">用“可能”表达推演；静态界面无法证实实际行为与系统反馈。</p>
+          </article>
+          <p class="sa-source">理论来源：<a href="https://doi.org/10.1518/001872095779049543" target="_blank" rel="noopener noreferrer">Endsley（1995），情境意识三层模型</a>。材料示例为本页的教学应用。</p>
+        </section>
       </div>
+      <p class="learning-reminder"><strong>开始前，请确认：</strong>感知写“看到了什么”，理解写“为什么可能影响任务”，预测写“用户可能怎么做、会有什么影响”。<br>正式材料每份尽量在 10 分钟内完成，不会到点强制结束；可以分点简答或使用语音输入。请按自己的判断作答，前测与后测独立完成。</p>
       <form id="introConfirm" class="intro-footer">
-        <p>主试操作：请照稿宣读；若理解不清，仅重述三个阶段的区别，不提供设计评价方法。</p>
-        <button id="introContinue" class="btn-primary-dark" type="submit">完成宣读，进入前测 →</button>
+        <p>读完后，请用自己的话说说三个层次的区别，再进入正式前测。所有实验组学习相同内容。</p>
+        <button id="introContinue" class="btn-primary-dark" type="submit">我已学习，进入前测 →</button>
       </form>
       <p id="introError" class="page-message" role="alert"></p>
     </section>
@@ -1278,6 +1372,6 @@ window.EXPERIMENT_STAGES =
     }
   ];
 </script>
-<script type="module" src="/static/participant.js?v=v4-intro-8"></script>
+<script type="module" src="/static/participant.js?v=sa-learning-9"></script>
 </body>
 </html>
