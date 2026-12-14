@@ -1,4 +1,4 @@
-import { blockLabels, stageLabels, request, sessionPath, exportPath, watchSession, sentenceLines, promptSections } from "./experiment.js?v=choose-question-6";
+import { blockLabels, stageLabels, request, sessionPath, exportPath, watchSession, sentenceLines, promptSections } from "./experiment.js?v=v4-intro-8";
 
 const get = (id) => document.getElementById(id);
 const form = get("startForm");
@@ -20,9 +20,9 @@ let questionAttempt;
 const acknowledgedMilestones = new Set();
 const inputHints = {
   observationArea: "请输入你观察到的界面元素或信息，以及它们的位置…",
-  visibleFeatures: "请输入对应元素的文字、颜色、大小、排列或可见状态…",
-  problemDefinition: "请输入你识别的问题及其影响的任务步骤…",
-  possibleCauses: "请输入具体界面证据，以及可能造成困难的原因…",
+  visibleFeatures: "请输入对应元素的客观特征，如视觉特征、文字与信息内容等…",
+  problemDefinition: "请输入你的判断，也可以说明不存在明显问题…",
+  possibleCauses: "请输入具体界面证据，以及上述判断的原因与依据…",
   possibleUserBehavior: "请输入用户遇到问题后可能采取的行动及依据…",
   potentialConsequences: "请输入这些行动可能带来的结果及任务影响…",
 };
@@ -109,7 +109,7 @@ function readingKey() {
 }
 
 function needsReading() {
-  if (state.completed || state.stage !== "L1") return false;
+  if (state.completed || state.intro_required || state.stage !== "L1") return false;
   const key = readingKey();
   if (confirmedReadingKey === key) return false;
   try {
@@ -452,22 +452,28 @@ function scheduleDraftSave() {
 
 function renderStage() {
   const milestone = pendingMilestone();
+  const showIntro = Boolean(state.intro_required);
   const showReading = !milestone && needsReading();
   const reviewing = state.stage === "L4";
-  if (state.completed || showReading || milestone) stopEvaluationTimer();
+  if (state.completed || showIntro || showReading || milestone) stopEvaluationTimer();
   else renderEvaluationTimer();
   get("progressText").textContent = milestone
     ? `${state.pid} · 已完成 ${milestone}/${state.trial_count} 份材料`
     : state.completed
     ? `${state.pid} · 已完成 ${state.trial_count}/${state.trial_count} 题`
-    : `${state.pid} · 第 ${state.trial_order}/${state.trial_count} 题（${blockLabels[state.block]}）· ${showReading ? "阅览材料" : stageLabels[state.stage]}`;
+    : `${state.pid} · 第 ${state.trial_order}/${state.trial_count} 题（${blockLabels[state.block]}）· ${showIntro ? "主试宣读" : showReading ? "阅览材料" : stageLabels[state.stage]}`;
   get("experimentProgress").max = state.total_steps;
   get("experimentProgress").value = state.step;
   get("startCard").hidden = true;
+  get("introPage").hidden = !showIntro;
   get("readingPage").hidden = !showReading;
-  get("workspace").hidden = state.completed || showReading || Boolean(milestone);
+  get("workspace").hidden = state.completed || showIntro || showReading || Boolean(milestone);
   get("completeCard").hidden = !state.completed || Boolean(milestone);
   get("milestonePage").hidden = !milestone;
+  if (showIntro) {
+    get("introTitle").focus();
+    return;
+  }
   if (milestone) {
     renderMilestone(milestone);
     return;
@@ -540,10 +546,11 @@ function applyState(next) {
   if (!next || (state && next.revision < state.revision)) return;
   const changedStage = !state || next.step !== state.step;
   const changedPhase = changedStage || phaseKey(next) !== phaseKey(state);
+  const changedIntro = !state || next.intro_required !== state.intro_required;
   const changedHints = changedPhase || next.ai_enabled !== state.ai_enabled || next.hints.length !== state.hints.length
     || JSON.stringify(next.ai_requests ?? []) !== JSON.stringify(state?.ai_requests ?? []);
   state = next;
-  if (changedPhase) {
+  if (changedPhase || changedIntro) {
     clearTimeout(draftTimer);
     fields = state.ai_enabled && state.pre_saved_at && !state.hints.length
       ? { ...state.fields } : { ...restoreDraft(state) };
@@ -557,6 +564,7 @@ function applyState(next) {
 }
 
 function queueDraftSave() {
+  if (state.intro_required || needsReading() || pendingMilestone()) return;
   const key = phaseKey(state);
   const body = { step: state.step, fields: { ...fields }, pre_submitted: Boolean(state.pre_saved_at) };
   draftQueue = draftQueue.then(async () => {
@@ -575,7 +583,7 @@ function queueDraftSave() {
 }
 
 async function saveStage() {
-  if (busy || awaitingHint()) return;
+  if (busy || state.intro_required || needsReading() || pendingMilestone() || awaitingHint()) return;
   if (state.stage === "L4") {
     if (!fields.reviewChoice) {
       showError(get("workspaceError"), new Error("请先选择是否需要补充。"));
@@ -661,6 +669,21 @@ document.querySelector("main").addEventListener("click", (event) => {
   get("zoomedImage").src = image.src;
   get("zoomedImage").alt = image.alt;
   get("imageDialog").showModal();
+});
+get("introConfirm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!state.intro_required || get("introContinue").disabled) return;
+  get("introContinue").disabled = true;
+  get("introError").textContent = "";
+  try {
+    applyState(await request(sessionPath(state, "intro"), "POST"));
+    window.scrollTo(0, 0);
+  } catch (error) {
+    if (error.status === 410) returnToStart();
+    else showError(get("introError"), error);
+  } finally {
+    get("introContinue").disabled = false;
+  }
 });
 get("readingConfirm").addEventListener("submit", (event) => {
   event.preventDefault();

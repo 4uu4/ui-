@@ -1,4 +1,4 @@
-import { blockLabels, stageLabels, request, sessionPath, exportPath, watchSession, sentenceLines, promptSections } from "./experiment.js?v=multi-reply-7";
+import { blockLabels, stageLabels, request, sessionPath, exportPath, watchSession, sentenceLines, promptSections } from "./experiment.js?v=v4-intro-8";
 
 const get = (id) => document.getElementById(id);
 const users = new Map();
@@ -6,6 +6,10 @@ const pending = new Set();
 const resetSessions = new Set();
 let selected = null;
 let conf = {};
+const qualificationDrafts = new Map();
+let qualificationBusy = false;
+let operatorPreference = "";
+try { operatorPreference = localStorage.getItem("experiment-operator") || ""; } catch { /* Use memory. */ }
 const fieldLabels = {
   observationArea: "观察区域", visibleFeatures: "可见特征", interfaceEvidence: "界面证据",
   interfaceCues: "界面线索", problemDefinition: "问题定义", possibleCauses: "可能原因", evaluationEvidence: "评价依据",
@@ -52,6 +56,26 @@ function highlightDraft(content, text, materialId) {
 
 function replyQuestionId(user) {
   return user.pending_ai_request_id ?? user.ai_requests?.at(-1)?.id ?? null;
+}
+
+function qualificationDraft(user) {
+  const key = `${user.session_id}:${user.step}`;
+  if (!qualificationDrafts.has(key)) qualificationDrafts.set(key, {
+    operator_id: user.qualification?.operator_id || operatorPreference,
+    eligible_script_ids: [...(user.qualification?.eligible_script_ids ?? [])],
+    withheld_reason: user.qualification?.withheld_reason || "",
+  });
+  return qualificationDrafts.get(key);
+}
+
+async function saveQualification(user) {
+  const draft = qualificationDraft(user);
+  if (!draft.operator_id.trim()) throw new Error("请先填写主试编号。");
+  const updated = await request(sessionPath(user, "qualification"), "PUT", { step: user.step, ...draft });
+  updateUser(updated);
+  operatorPreference = draft.operator_id.trim();
+  try { localStorage.setItem("experiment-operator", operatorPreference); } catch { /* Use memory. */ }
+  return updated;
 }
 
 function renderPeople() {
@@ -110,6 +134,28 @@ function renderPeople() {
         grid.append(card);
       }
       row.append(grid);
+      if (user.ai_enabled && user.pre_saved_at) {
+        const records = document.createElement("details");
+        records.className = "prior-reference";
+        records.open = true;
+        const summary = document.createElement("summary");
+        summary.textContent = "资格核对依据（初稿与前序自主记录）";
+        records.append(summary);
+        const entries = [["当前阶段初稿（保留原文）", user.pre_ai_draft],
+          ...Object.entries(user.qualification_previous ?? {}).map(([stage, answer]) => [`${stageLabels[stage]}自主记录`, answer])];
+        for (const [title, answer] of entries) {
+          if (!answer) continue;
+          const heading = document.createElement("h4");
+          heading.textContent = title;
+          records.append(heading);
+          for (const [key, value] of Object.entries(answer)) {
+            const content = document.createElement("p");
+            content.textContent = `${fieldLabels[key] || key}：\n${value}`;
+            records.append(content);
+          }
+        }
+        row.append(records);
+      }
       for (const question of user.ai_requests ?? []) {
         const requestCard = document.createElement("div");
         requestCard.className = `question-reference${question.answered ? " answered" : ""}`;
@@ -131,6 +177,7 @@ async function sendHint(script, user, key) {
   get("sendError").textContent = "";
   renderScripts();
   try {
+    user = await saveQualification(user);
     const id = Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
     const updated = await request(sessionPath(user, "woz"), "POST", {
       step: user.step,
@@ -174,13 +221,34 @@ function makeScriptCard(script, user, isFallback) {
     lamp.textContent = hits.length ? "🟢" : "🔴";
     const match = document.createElement("div");
     match.className = hits.length ? "hit-words" : "no-hits";
-    match.textContent = hits.length ? `命中词：${hits.join("、")}` : "尚未命中关键词";
+    match.textContent = hits.length ? `检索参考：${hits.join("、")}（仍须人工核对资格）` : "未命中关键词（仍须人工核对资格）";
     heading.append(lamp);
     footer.append(match);
   }
   const trigger = document.createElement("div");
   trigger.className = "trigger";
   trigger.textContent = sentenceLines(`触发条件：${script.trigger_condition || "通用提示"}`);
+  const cue = document.createElement("div");
+  cue.className = "cue-reference";
+  cue.textContent = script.screenshot_cue ? `${script.target_problems.join("、")} · ${script.cue_title}\n截图线索（仅主试可见）：${script.screenshot_cue}` : "";
+  cue.hidden = !script.screenshot_cue;
+  const checkLabel = document.createElement("label");
+  checkLabel.className = "qualification-check";
+  checkLabel.hidden = isFallback;
+  const checkbox = document.createElement("input");
+  checkbox.type = "checkbox";
+  checkbox.setAttribute("aria-label", `${script.script_id} 已核对全部资格`);
+  checkbox.checked = qualificationDraft(user).eligible_script_ids.includes(script.script_id);
+  checkbox.disabled = user.hints.some(hint => hint.script_id === script.script_id)
+    && Boolean(user.qualification?.eligible_script_ids.includes(script.script_id));
+  checkbox.addEventListener("change", () => {
+    const draft = qualificationDraft(user);
+    draft.eligible_script_ids = checkbox.checked
+      ? [...new Set([...draft.eligible_script_ids, script.script_id])]
+      : draft.eligible_script_ids.filter(id => id !== script.script_id);
+    renderScripts();
+  });
+  checkLabel.append(checkbox, "已核对全部资格；若仅部分子线索符合，请跳过整条。");
   const response = document.createElement("div");
   response.className = "response-text";
   const sections = promptSections(script);
@@ -205,11 +273,11 @@ function makeScriptCard(script, user, isFallback) {
   const key = JSON.stringify([user.session_id, user.step, script.script_id]);
   button.type = "button";
   button.className = `send-button${isFallback ? " fallback-button" : ""}`;
-  button.disabled = pending.has(key);
-  button.textContent = button.disabled ? "正在发送…" : count ? `再次发送（已发 ${count} 次）` : "发送给被试";
+  button.disabled = pending.has(key) || qualificationBusy || (!isFallback && !checkbox.checked);
+  button.textContent = pending.has(key) ? "正在发送…" : !isFallback && !checkbox.checked ? "请先核对资格" : count ? `再次发送（已发 ${count} 次）` : "发送给被试";
   button.onclick = () => sendHint(script, user, key);
   footer.append(button);
-  card.append(heading, trigger, response, footer);
+  card.append(heading, cue, trigger, checkLabel, response, footer);
   return card;
 }
 
@@ -221,6 +289,13 @@ function renderScripts() {
   scripts.replaceChildren();
   fallback.replaceChildren();
   get("fallbackSection").hidden = true;
+  const canQualify = user && user.ai_enabled && user.pre_saved_at;
+  get("qualificationPanel").hidden = !canQualify;
+  if (canQualify) {
+    const draft = qualificationDraft(user);
+    get("operatorId").value = draft.operator_id;
+    get("withheldReason").value = draft.withheld_reason;
+  }
   target.textContent = user ? position(user) : "等待选择被试";
   if (!user) return;
 
@@ -241,7 +316,8 @@ function renderScripts() {
 
   const items = (conf.scripts ?? []).filter((script) =>
     script.is_active !== false && String(script.material_id) === user.material_id &&
-    script.stage === user.stage && script.group === user.group);
+    script.stage === user.stage && script.group === user.group)
+    .sort((a, b) => a.script_id.localeCompare(b.script_id));
   const question = (user.ai_requests ?? []).find(item => item.id === replyQuestionId(user));
   if (question) {
     const reference = document.createElement("div");
@@ -280,6 +356,33 @@ function removeSessions(ids) {
   }
 }
 
+get("operatorId").addEventListener("input", () => {
+  const user = users.get(selected);
+  if (user) qualificationDraft(user).operator_id = get("operatorId").value;
+});
+get("withheldReason").addEventListener("input", () => {
+  const user = users.get(selected);
+  if (user) qualificationDraft(user).withheld_reason = get("withheldReason").value;
+});
+get("qualificationPanel").addEventListener("submit", async event => {
+  event.preventDefault();
+  const user = users.get(selected);
+  if (!user || qualificationBusy) return;
+  qualificationBusy = true;
+  get("saveQualification").disabled = true;
+  get("qualificationStatus").textContent = "正在保存…";
+  try {
+    await saveQualification(user);
+    get("qualificationStatus").textContent = "资格核对与未发原因已保存。";
+  } catch (error) {
+    get("qualificationStatus").textContent = error.message;
+  } finally {
+    qualificationBusy = false;
+    get("saveQualification").disabled = false;
+    render();
+  }
+});
+
 get("resetExperiments").addEventListener("click", async () => {
   if (!window.confirm("清空所有组别的实验进度、作答和 WoZ 提示，并将被试页返回启动页？此操作不可撤销。")) return;
   const button = get("resetExperiments");
@@ -301,6 +404,13 @@ get("resetExperiments").addEventListener("click", async () => {
 watchSession(null, (message) => {
   if (message.event === "welcome") {
     conf = message.scripts;
+    get("executionRules").replaceChildren();
+    for (const rule of conf.execution_rules ?? []) {
+      const item = document.createElement("li");
+      item.textContent = rule;
+      get("executionRules").append(item);
+    }
+    get("procedureText").textContent = `所有组统一程序澄清：${conf.procedure_prompts?.[0]?.response_text || ""}`;
     const ids = new Set(message.subjects.map((user) => user.session_id));
     removeSessions([...users.keys()].filter((id) => !ids.has(id)));
     for (const user of message.subjects) updateUser(user);

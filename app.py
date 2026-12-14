@@ -59,6 +59,14 @@ EXPORT_LABELS = {
     "ai_questions": "被试询问内容",
     "ai_question_times": "询问发送时间",
     "ai_question_status": "询问回复状态",
+    "intro_completed_at": "主试宣读完成时间",
+    "eligible_script_ids": "已满足资格的提示IDs",
+    "woz_count": "实发提示数量",
+    "operator_id": "主试ID",
+    "withheld_reason": "未发原因",
+    "qualification_saved_at": "资格核对保存时间",
+    "draft_to_final_seconds": "初稿到终稿耗时（秒）",
+    "final_status": "终稿状态",
     "pre_saved_at": "初稿保存时间",
     "final_saved_at": "终稿保存时间",
     "review_no_supplement": "主动选择无需补充",
@@ -116,6 +124,15 @@ with closing(connect()) as db:
             UNIQUE (participant_id, request_id),
             FOREIGN KEY (participant_id, step) REFERENCES experiment_answers(participant_id, step)
         );
+        CREATE TABLE IF NOT EXISTS experiment_woz_reviews (
+            participant_id TEXT NOT NULL REFERENCES experiment_sessions(participant_id),
+            step INTEGER NOT NULL,
+            operator_id TEXT NOT NULL,
+            eligible_script_ids TEXT NOT NULL DEFAULT '[]',
+            withheld_reason TEXT NOT NULL DEFAULT '',
+            saved_at TEXT NOT NULL,
+            PRIMARY KEY (participant_id, step)
+        );
     """)
     with db:
         db.execute("BEGIN IMMEDIATE")
@@ -124,6 +141,13 @@ with closing(connect()) as db:
             # Keep the existing keys referenced by answers and hints.
             db.execute("ALTER TABLE experiment_sessions ADD COLUMN pid TEXT")
             db.execute("UPDATE experiment_sessions SET pid = participant_id")
+        if "intro_completed_at" not in columns:
+            db.execute("ALTER TABLE experiment_sessions ADD COLUMN intro_completed_at TEXT")
+            # Existing experiments retain their place and original answers.
+            db.execute("""UPDATE experiment_sessions SET intro_completed_at = 'legacy'
+                          WHERE step > 0 OR EXISTS (
+                              SELECT 1 FROM experiment_answers a
+                              WHERE a.participant_id = experiment_sessions.participant_id)""")
         answer_columns = {column["name"] for column in db.execute("PRAGMA table_info(experiment_answers)")}
         if "review_started_at" not in answer_columns:
             db.execute("ALTER TABLE experiment_answers ADD COLUMN review_started_at TEXT")
@@ -168,6 +192,13 @@ class AIQuestionRequest(BaseModel):
     step: int = Field(ge=0, lt=TOTAL_STEPS)
     question_id: str = Field(min_length=1, max_length=40)
     request_id: str = Field(min_length=1, max_length=80)
+
+
+class QualificationRequest(BaseModel):
+    step: int = Field(ge=0, lt=TOTAL_STEPS)
+    operator_id: str = Field(min_length=1, max_length=64)
+    eligible_script_ids: list[str] = Field(default_factory=list, max_length=4)
+    withheld_reason: str = Field(default="", max_length=2000)
 
 
 def timestamp():
@@ -229,6 +260,14 @@ def ai_requests_for(db, pid, step):
     )]
 
 
+def qualification_for(db, pid, step):
+    row = db.execute("SELECT * FROM experiment_woz_reviews WHERE participant_id = ? AND step = ?", (pid, step)).fetchone()
+    if row is None:
+        return None
+    return {"operator_id": row["operator_id"], "eligible_script_ids": json.loads(row["eligible_script_ids"]),
+            "withheld_reason": row["withheld_reason"], "saved_at": row["saved_at"]}
+
+
 def session_state(db, row):
     session_id, step = row["participant_id"], row["step"]
     order = json.loads(row["material_order"])
@@ -250,6 +289,13 @@ def session_state(db, row):
         "ai_questions": AI_QUESTIONS.get(stage, []) if not complete and allows_ai(row["group_id"], block, stage) else [],
         "ai_requests": questions,
         "pending_ai_request_id": next((item["id"] for item in questions if not item["answered"]), None),
+        "intro_completed_at": row["intro_completed_at"],
+        "intro_required": not complete and step == 0 and block == "pre_test" and not row["intro_completed_at"],
+        "qualification": qualification_for(db, session_id, step),
+        "qualification_previous": {
+            STAGES[item["step"] % len(STAGES)]: json.loads(item["post_ai_final"])
+            for item in prior_answers(db, session_id, step)
+        } if not complete else {},
     }
     return state
 
@@ -283,7 +329,8 @@ def participant_state(db, row, state):
         else:
             for answer in prior_answers(db, state["session_id"], state["step"]):
                 previous[STAGES[answer["step"] % len(STAGES)]] = json.loads(answer["post_ai_final"])
-    return {**state, "material_order": json.loads(row["material_order"]), "previous": previous, "review": review}
+    public = {key: value for key, value in state.items() if key not in ("qualification", "qualification_previous")}
+    return {**public, "material_order": json.loads(row["material_order"]), "previous": previous, "review": review}
 
 
 async def publish(state, participant=None):
@@ -310,6 +357,8 @@ def save_fields(db, row, request, action):
     if request.step >= len(order) * len(STAGES):
         raise HTTPException(409, "该实验没有这个阶段")
     block, _, _, stage = stage_position(request.step, order)
+    if request.step == 0 and block == "pre_test" and not row["intro_completed_at"]:
+        raise HTTPException(409, "请先完成主试宣读，再进入前测材料")
     existing = answer_row(db, session_id, request.step)
     allowed_fields = ("reviewChoice", "reviewSupplement") if stage == "L4" else STAGE_FIELDS[stage]
     fields = {key: request.fields[key] for key in allowed_fields
@@ -437,6 +486,7 @@ async def reset_sessions():
     with closing(connect()) as db, db:
         db.execute("BEGIN IMMEDIATE")
         session_ids = [row["participant_id"] for row in db.execute("SELECT participant_id FROM experiment_sessions")]
+        db.execute("DELETE FROM experiment_woz_reviews")
         db.execute("DELETE FROM experiment_hints")
         db.execute("DELETE FROM experiment_ai_requests")
         db.execute("DELETE FROM experiment_answers")
@@ -464,6 +514,52 @@ def get_session(pid: str, group: Group | None = None, session_id: str | None = N
 @app.put("/api/sessions/{pid}/draft")
 async def draft(pid: str, request: DraftRequest, group: Group | None = None, session_id: str | None = None):
     return await update_fields(pid, group, session_id, request, "draft")
+
+
+@app.post("/api/sessions/{pid}/intro")
+async def complete_intro(pid: str, group: Group | None = None, session_id: str | None = None):
+    with closing(connect()) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        row = session_row(db, pid, group, session_id)
+        if session_state(db, row)["intro_required"]:
+            db.execute("UPDATE experiment_sessions SET intro_completed_at = ? WHERE participant_id = ?", (timestamp(), row["participant_id"]))
+            advance_revision(db, row["participant_id"])
+            row = session_row(db, pid, row["group_id"])
+        state = session_state(db, row)
+        participant = participant_state(db, row, state)
+    await publish(state, participant)
+    return participant
+
+
+@app.put("/api/sessions/{pid}/qualification")
+async def save_qualification(pid: str, request: QualificationRequest, group: Group | None = None, session_id: str | None = None):
+    with closing(connect()) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        row = session_row(db, pid, group, session_id)
+        state = session_state(db, row)
+        if request.step != row["step"] or not state["ai_enabled"] or not state["pre_saved_at"]:
+            raise HTTPException(409, "请在指定 AI 阶段提交初稿后核对资格")
+        allowed = {item["script_id"] for item in WOZ["scripts"] if str(item["material_id"]) == state["material_id"] and item["stage"] == state["stage"]}
+        ids = sorted(set(request.eligible_script_ids))
+        if not set(ids) <= allowed:
+            raise HTTPException(422, "资格记录包含当前材料或阶段以外的提示")
+        operator = request.operator_id.strip()
+        if not operator:
+            raise HTTPException(422, "请填写主试编号")
+        sent_ids = {item["script_id"] for item in state["hints"] if item["script_id"] in allowed}
+        if not sent_ids <= set(ids):
+            raise HTTPException(409, "已发送的提示须保留其资格核对记录")
+        db.execute("""INSERT INTO experiment_woz_reviews
+                      (participant_id, step, operator_id, eligible_script_ids, withheld_reason, saved_at)
+                      VALUES (?, ?, ?, ?, ?, ?)
+                      ON CONFLICT(participant_id, step) DO UPDATE SET operator_id=excluded.operator_id,
+                      eligible_script_ids=excluded.eligible_script_ids, withheld_reason=excluded.withheld_reason,
+                      saved_at=excluded.saved_at""",
+                   (row["participant_id"], request.step, operator, json.dumps(ids), request.withheld_reason.strip(), timestamp()))
+        advance_revision(db, row["participant_id"])
+        state = session_state(db, session_row(db, pid, row["group_id"]))
+    await publish(state)
+    return state
 
 
 @app.post("/api/sessions/{pid}/pre-ai")
@@ -505,6 +601,11 @@ async def send_hint(pid: str, request: HintRequest, group: Group | None = None, 
         script = next((item for item in eligible if item["script_id"] == request.script_id), None)
         if script is None:
             raise HTTPException(422, "当前阶段不可使用该话术")
+        review = qualification_for(db, session_id, request.step)
+        if not review:
+            raise HTTPException(409, "请先填写主试编号并保存资格核对记录")
+        if request.script_id in WOZ_BY_ID and request.script_id not in review["eligible_script_ids"]:
+            raise HTTPException(409, "请先核对该提示的全部资格条件；部分符合时应跳过，不发送整条")
         if existing:
             raise HTTPException(409, "该发送请求已用于另一条提示")
         db.execute(
@@ -596,7 +697,7 @@ def export_rows(pid, group, session_id):
     with closing(connect()) as db:
         db.execute("BEGIN")
         records = db.execute(
-            """SELECT a.*, s.pid, s.group_id, s.material_order
+            """SELECT a.*, s.pid, s.group_id, s.material_order, s.intro_completed_at
                FROM experiment_answers a JOIN experiment_sessions s USING (participant_id)
                WHERE (a.pre_saved_at IS NOT NULL OR a.final_saved_at IS NOT NULL)
                  AND (? IS NULL OR s.pid = ?) AND (? IS NULL OR s.group_id = ?)
@@ -609,6 +710,7 @@ def export_rows(pid, group, session_id):
             block, trial_order, material_id, stage = stage_position(step, json.loads(record["material_order"]))
             hints = hints_for(db, session_id, step)
             questions = ai_requests_for(db, session_id, step)
+            qualification = qualification_for(db, session_id, step) or {}
             pre_answers = export_answers(record["pre_ai_draft"], stage)
             final_answers = export_answers(record["post_ai_final"], stage)
             review_choice = (final_answers or {}).get("回顾选择") if stage == "L4" else None
@@ -634,6 +736,17 @@ def export_rows(pid, group, session_id):
                 "ai_questions": [question["question_text"] for question in questions],
                 "ai_question_times": [question["sent_at"] for question in questions],
                 "ai_question_status": ["已回复" if question["answered"] else "待回复" for question in questions],
+                "intro_completed_at": None if record["intro_completed_at"] == "legacy" else record["intro_completed_at"],
+                "eligible_script_ids": qualification.get("eligible_script_ids", []),
+                "woz_count": len(hints),
+                "operator_id": qualification.get("operator_id"),
+                "withheld_reason": qualification.get("withheld_reason"),
+                "qualification_saved_at": qualification.get("saved_at"),
+                "draft_to_final_seconds": (
+                    (datetime.fromisoformat(record["final_saved_at"]) - datetime.fromisoformat(record["pre_saved_at"])).total_seconds()
+                    if record["pre_saved_at"] and record["final_saved_at"] else None
+                ),
+                "final_status": "已提交" if record["final_saved_at"] else "待提交",
                 "pre_saved_at": record["pre_saved_at"], "final_saved_at": record["final_saved_at"],
                 "review_no_supplement": review_choice == "none" if review_choice else None,
                 "review_started_at": review_start,
